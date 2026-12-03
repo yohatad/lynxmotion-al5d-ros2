@@ -107,9 +107,10 @@ and `roslisp`). Its successor is the Python monorepo `cram2/cognitive_robot_abst
 framework is CoraPlex. It targets Python 3.12 and ROS 2 Jazzy (its workspace script hardcodes
 `/opt/ros/jazzy`), so it fits this migration, but the API is new and nothing is source-compatible with the Lisp.
 
-`src/coro_examples/module11` is a new Python tutorial built on CoraPlex (pinned: CRAM 26.07.0, commit `0c5a90f`):
+`src/coro_examples/module11` is a new Python tutorial built on CoraPlex (pinned: CRAM 26.11.0, commit `c33fca0`; written
+for a development snapshot between 26.07 and 26.10 and moved to 26.11, whose plans are cramph statecharts):
 designators and plans for the AL5D (`MoveWristAction`, `PickAction`, `PlaceAction`, `PickAndPlaceAction`,
-`DemoAction`), a custom motion (`PreciseMoveJointsMotion`), the AL5D kinematics ported from module 4, and a bridge
+`DemoAction`), joint goals with a fine tolerance (`motions.joint_goal`), the AL5D kinematics ported from module 4, and a bridge
 that replays the steps on the Gazebo simulator. Verified: 37 tests; the plan's joint values match what the C++
 `pickAndPlace` sends; the mirrored plan moved the Gazebo arm through all 9 steps of a pick and place.
 
@@ -118,7 +119,7 @@ Findings that shaped it:
 * CoraPlex' URDF parser needs an explicit `<axis>` on every moving joint. `right_finger_joint` relied on the URDF
   default, so the axis is now written out in `lynxmotion_al5d.xacro` (same behaviour).
 * `MoveJointsMotion` stops when a joint is within 0.01 (rad or m); the gripper travels only 0.032 m, so a 15 mm
-  request stopped near 7 mm. `PreciseMoveJointsMotion` takes a tolerance (0.001).
+  request stopped near 7 mm. The joint goals use a tolerance of 0.001.
 * The module 4 inverse kinematics does not check joint limits. For a gripper pointing down the wrist pitch
   exceeds its 90 degree limit above a wrist height of about 200 mm; the Python version raises `UnreachablePose`.
 * A gripper pointing down is pitch -180 degrees in the C++ code, and the gripper roll is the negative of the

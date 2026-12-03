@@ -30,13 +30,10 @@ def main(argv=None):
     """Run the pick and place; the joint values at the end are printed."""
     args = build_parser().parse_args(argv)
 
-    from coraplex.execution_environment import simulated_robot
-    from coraplex.plans.factories import execute_single
-
     from module11.actions import PickAndPlaceAction
-    from module11.al5d import joint_positions, make_context
+    from module11.al5d import joint_positions, make_arm, run
 
-    context, world = make_context()
+    world, robot = make_arm()
     action = PickAndPlaceAction(*args.source, *args.destination,
                                 args.source_phi, args.destination_phi)
     print(f'{len(action.steps())} steps')
@@ -46,13 +43,12 @@ def main(argv=None):
         mirror = ArmMirror()
         try:
             mirror.wait_for_simulator()
-            arrived = run_mirrored(action, context, world, mirror)
+            arrived = run_mirrored(action, world, robot, mirror)
             print(f'the simulator reached {arrived} of {len(action.steps())} steps')
         finally:
             mirror.close()
     else:
-        with simulated_robot:
-            execute_single(action, context=context).perform()
+        run(action, world, robot)
 
     for name, value in joint_positions(world).items():
         print(f'{name:8s} {value:8.4f}')

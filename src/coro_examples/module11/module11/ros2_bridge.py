@@ -94,22 +94,20 @@ class ArmMirror:
             self._rclpy.shutdown()
 
 
-def run_mirrored(action, context, world, mirror):
+def run_mirrored(action, world, robot, mirror):
     """Run ``action`` on the CoraPlex world one step at a time, sending each result to Gazebo.
 
-    The simulated plan is executed by CoraPlex as a whole, so the steps are run separately to
-    be able to show each intermediate pose in the simulator.
+    CoraPlex executes a plan as a whole, so the steps are run separately to be able to show
+    each intermediate pose in the simulator.
 
     :param action: an action of :mod:`module11.actions` (anything with a ``steps()`` method)
     :return: the number of steps for which the simulator arrived at the target
     """
-    from coraplex.execution_environment import simulated_robot
-    from coraplex.plans.factories import execute_single
+    from module11.al5d import run
 
     arrived_count = 0
     for step in action.steps():
-        with simulated_robot:
-            execute_single(step, context=context).perform()
+        run(step, world, robot)
         if mirror.send_world(world):
             arrived_count += 1
     return arrived_count

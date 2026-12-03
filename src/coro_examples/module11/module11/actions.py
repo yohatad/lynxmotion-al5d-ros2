@@ -6,8 +6,8 @@ same ideas in Python. This table shows where each Lisp concept went:
 =======================================  =====================================================
 CRAM (Lisp)                              CoraPlex (this module)
 =======================================  =====================================================
-``(a motion (type moving) ...)``         :class:`MoveWristAction` (built on
-                                         :class:`~module11.motions.PreciseMoveJointsMotion`)
+``(a motion (type moving) ...)``         :class:`MoveWristAction` (one joint goal, see
+                                         :mod:`module11.motions`)
 ``(a motion (type grasping) ...)``       :class:`SetGripperDistanceAction`
 ``(an action (type approaching) ...)``   :class:`ApproachAction`
 ``(an action (type picking) ...)``       :class:`PickAction`
@@ -19,22 +19,21 @@ process module + ROS publisher           the plan runs on the world model; ``ros
                                          forwards the result to the simulator
 =======================================  =====================================================
 
-An *action description* has parameters (its fields) and builds a plan (``_action_plan``).
-Plans combine actions and motions with ``sequential``, ``parallel``, ``repeat`` and so on.
-Every action here also offers :meth:`steps`, the flat list of leaf steps (wrist moves and
-gripper moves) it consists of, so that the steps can be inspected, tested and replayed one by
-one on the simulator. Positions are in millimetres and angles in degrees, as in module 4.
+In CoraPlex an action is a node of a statechart. A *goal action* reaches one goal (here: moving
+some joints), a *sequential action* runs the steps it creates one after another. Every action
+here also offers :meth:`steps`, the flat list of goal actions (wrist moves and gripper moves) it
+consists of, so that the steps can be inspected, tested and replayed one by one on the simulator.
+Positions are in millimetres and angles in degrees, as in module 4.
 """
 
 from dataclasses import dataclass
 
-from coraplex.plans.factories import execute_single, sequential
-from coraplex.robot_plans.actions.base import ActionDescription
+from coraplex.robot_plans.actions.base import GoalAction, SequentialAction
 
 from module11.kinematics import (
     ARM_JOINTS, GRIPPER_CLOSED, gripper_joint_value, GRIPPER_LENGTH, GRIPPER_OPEN,
     inverse_kinematics, UnreachablePose, within_working_envelope, WristPose)
-from module11.motions import PreciseMoveJointsMotion
+from module11.motions import joint_goal
 
 #: Height above the object at which the gripper is lowered for a grasp (mm)
 GRASP_HEIGHT = 5.0
@@ -42,8 +41,8 @@ GRASP_HEIGHT = 5.0
 APPROACH_DISTANCE = 40.0
 
 
-@dataclass
-class SetGripperDistanceAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class SetGripperDistanceAction(GoalAction):
     """Open or close the gripper until the fingers are ``distance`` mm apart."""
 
     distance: float
@@ -52,14 +51,12 @@ class SetGripperDistanceAction(ActionDescription):
     def steps(self):
         return [self]
 
-    @property
-    def _action_plan(self):
-        return execute_single(
-            PreciseMoveJointsMotion(['Gripper'], [gripper_joint_value(self.distance)]))
+    def create_goal(self):
+        return joint_goal(self.world, ['Gripper'], [gripper_joint_value(self.distance)])
 
 
-@dataclass
-class MoveWristAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class MoveWristAction(GoalAction):
     """Move the wrist of the arm to ``(x, y, z)`` mm with the given gripper orientation."""
 
     x: float
@@ -79,10 +76,8 @@ class MoveWristAction(ActionDescription):
                 f'({self.x:.0f}, {self.y:.0f}, {self.z:.0f}) mm is outside the working envelope')
         return inverse_kinematics(WristPose(self.x, self.y, self.z, self.pitch, self.roll))
 
-    @property
-    def _action_plan(self):
-        return execute_single(
-            PreciseMoveJointsMotion(list(ARM_JOINTS), list(self.joint_targets())))
+    def create_goal(self):
+        return joint_goal(self.world, list(ARM_JOINTS), list(self.joint_targets()))
 
 
 def _wrist_above(x, y, z, lift):
@@ -90,8 +85,19 @@ def _wrist_above(x, y, z, lift):
     return x, y, z + GRIPPER_LENGTH + lift
 
 
-@dataclass
-class ApproachAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class _StepsAction(SequentialAction):
+    """A sequential action whose steps are the goal actions returned by :meth:`steps`."""
+
+    def steps(self):
+        raise NotImplementedError
+
+    def create_steps(self):
+        return self.steps()
+
+
+@dataclass(eq=False, repr=False)
+class ApproachAction(_StepsAction):
     """Move above the object until the finger tips are ``APPROACH_DISTANCE`` mm over it."""
 
     x: float
@@ -104,13 +110,9 @@ class ApproachAction(ActionDescription):
         wx, wy, wz = _wrist_above(self.x, self.y, self.z, GRASP_HEIGHT + APPROACH_DISTANCE)
         return [MoveWristAction(wx, wy, wz, -180.0, -self.phi)]
 
-    @property
-    def _action_plan(self):
-        return sequential(self.steps())
 
-
-@dataclass
-class PickAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class PickAction(_StepsAction):
     """Pick up the brick at ``(x, y, z)`` mm: open, approach, lower, close, rise."""
 
     x: float
@@ -121,18 +123,15 @@ class PickAction(ActionDescription):
 
     def steps(self):
         wx, wy, wz = _wrist_above(self.x, self.y, self.z, GRASP_HEIGHT)
-        approach = ApproachAction(self.x, self.y, self.z, self.phi).steps()
-        return (SetGripperDistanceAction(GRIPPER_OPEN).steps() + approach
+        return (SetGripperDistanceAction(GRIPPER_OPEN).steps()
+                + ApproachAction(self.x, self.y, self.z, self.phi).steps()
                 + [MoveWristAction(wx, wy, wz, -180.0, -self.phi)]
-                + SetGripperDistanceAction(GRIPPER_CLOSED).steps() + approach)
-
-    @property
-    def _action_plan(self):
-        return sequential(self.steps())
+                + SetGripperDistanceAction(GRIPPER_CLOSED).steps()
+                + ApproachAction(self.x, self.y, self.z, self.phi).steps())
 
 
-@dataclass
-class PlaceAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class PlaceAction(_StepsAction):
     """Put the brick held in the gripper down at ``(x, y, z)`` mm and rise again."""
 
     x: float
@@ -143,17 +142,14 @@ class PlaceAction(ActionDescription):
 
     def steps(self):
         wx, wy, wz = _wrist_above(self.x, self.y, self.z, GRASP_HEIGHT)
-        approach = ApproachAction(self.x, self.y, self.z, self.phi).steps()
-        return (approach + [MoveWristAction(wx, wy, wz, -180.0, -self.phi)]
-                + SetGripperDistanceAction(GRIPPER_OPEN).steps() + approach)
-
-    @property
-    def _action_plan(self):
-        return sequential(self.steps())
+        return (ApproachAction(self.x, self.y, self.z, self.phi).steps()
+                + [MoveWristAction(wx, wy, wz, -180.0, -self.phi)]
+                + SetGripperDistanceAction(GRIPPER_OPEN).steps()
+                + ApproachAction(self.x, self.y, self.z, self.phi).steps())
 
 
-@dataclass
-class PickAndPlaceAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class PickAndPlaceAction(_StepsAction):
     """Move a brick from ``(source_x, source_y, source_z)`` to the destination (mm)."""
 
     source_x: float
@@ -171,13 +167,9 @@ class PickAndPlaceAction(ActionDescription):
                 + PlaceAction(self.destination_x, self.destination_y, self.destination_z,
                               self.destination_phi).steps())
 
-    @property
-    def _action_plan(self):
-        return sequential(self.steps())
 
-
-@dataclass
-class DemoAction(ActionDescription):
+@dataclass(eq=False, repr=False)
+class DemoAction(_StepsAction):
     """Show the arm: visit three poses and return, like the module 4 robotProgramming exercise."""
 
     def steps(self):
@@ -187,7 +179,3 @@ class DemoAction(ActionDescription):
             MoveWristAction(80.0, 200.0, 150.0, -180.0, 0.0),
             MoveWristAction(0.0, 200.0, 180.0, -180.0, 0.0),
         ]
-
-    @property
-    def _action_plan(self):
-        return sequential(self.steps())

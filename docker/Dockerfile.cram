@@ -11,7 +11,7 @@
 ARG BASE=rpp-jazzy
 FROM ${BASE}
 
-ARG CRAM_REF=0c5a90f8c1c91cb3ab030a4daf1c3beef75d166a
+ARG CRAM_REF=c33fca027ea08abc51ac6e8bf4e5d09385758e97   # release 26.11.0
 ARG DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 USER rpp

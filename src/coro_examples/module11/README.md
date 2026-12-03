@@ -7,7 +7,7 @@ monorepo. It replaces the ROS 1 tutorial written in Common Lisp for the original
 Python rewrite for ROS 2 Jazzy. The ideas are the same (designators, plans, process modules), the
 language and the API are not.
 
-Version used: CRAM 26.07.0, commit `0c5a90f` (pinned in `docker/Dockerfile.cram`).
+Version used: CRAM 26.11.0, commit `c33fca0` (pinned in `docker/Dockerfile.cram`).
 
 ## What you learn
 
@@ -25,7 +25,7 @@ Version used: CRAM 26.07.0, commit `0c5a90f` (pinned in `docker/Dockerfile.cram`
 
 | Lisp tutorial | This module |
 |---|---|
-| `(a motion (type moving) (destination ?pose))` | `MoveWristAction(x, y, z, pitch, roll)`, built on `PreciseMoveJointsMotion` |
+| `(a motion (type moving) (destination ?pose))` | `MoveWristAction(x, y, z, pitch, roll)`, one joint goal (`motions.joint_goal`) |
 | `(a motion (type grasping) (distance ?d))` | `SetGripperDistanceAction(distance)` |
 | `(an action (type approaching) (at ?pose))` | `ApproachAction(x, y, z, phi)` |
 | `(an action (type picking) (from ?pose))` | `PickAction(x, y, z, phi)` |
@@ -40,7 +40,7 @@ Version used: CRAM 26.07.0, commit `0c5a90f` (pinned in `docker/Dockerfile.cram`
 ```
 module11/kinematics.py   inverse and forward kinematics of the arm (Python port of module 4)
 module11/al5d.py         load the AL5D into a CoraPlex world, make the robot and the plan context
-module11/motions.py      a custom motion designator: PreciseMoveJointsMotion
+module11/motions.py      the joint goal every action is made of, with its tolerance
 module11/actions.py      the action designators and their plans
 module11/ros2_bridge.py  send the steps to the Gazebo simulator and wait for the arm
 module11/pick_and_place.py  command-line program
@@ -74,23 +74,20 @@ Options: `--source X Y Z`, `--destination X Y Z` (millimetres), `--source-phi`, 
 ### 1. A world with the AL5D
 
 ```python
-from module11.al5d import make_context, joint_positions
+from module11.al5d import make_arm, joint_positions, run
 
-context, world = make_context()          # parses the URDF of lynxmotion_al5d_description
+world, robot = make_arm()                # parses the URDF of lynxmotion_al5d_description
 print(joint_positions(world))            # all zeros: the arm in its model's zero configuration
 ```
 
-`make_context()` returns the *context* every plan needs (world and robot) and the world itself.
+`make_arm()` returns the world and the robot annotation every plan runs on.
 
 ### 2. Run a motion
 
 ```python
-from coraplex.execution_environment import simulated_robot
-from coraplex.plans.factories import execute_single
 from module11.actions import MoveWristAction
 
-with simulated_robot:
-    execute_single(MoveWristAction(0, 200, 150), context=context).perform()
+run(MoveWristAction(0, 200, 150), world, robot)
 print(joint_positions(world))
 ```
 
@@ -100,23 +97,26 @@ asks the motion controller to move the five joints there.
 ### 3. Compose a plan
 
 ```python
-from coraplex.plans.factories import sequential
+from cramph.composites import Sequence
 from module11.actions import PickAction, PlaceAction
 
-plan = sequential([PickAction(-60, 175, 0, phi=90), PlaceAction(60, 175, 0)], context=context)
-with simulated_robot:
-    plan.perform()
+plan = Sequence(nodes=[PickAction(-60, 175, 0, phi=90), PlaceAction(60, 175, 0)])
+run(plan, world, robot)
 ```
 
-`PickAction` is itself a plan: open the gripper, approach, lower, close, rise. Look at
-`PickAction(...).steps()` to see the five steps it consists of.
+A plan is a statechart: `Sequence`, `Parallel`, `TryInOrder` and `TryAll` (from
+`cramph.composites`) hold actions and other composites. `PickAction` is itself a sequential
+action: open the gripper, approach, lower, close, rise. Look at `PickAction(...).steps()` to see
+the five steps it consists of.
 
-### 4. Write your own motion
+### 4. Write your own action
 
-`motions.py` is only 20 lines of code. The built-in `MoveJointsMotion` considers a joint "reached"
-within 0.01 (rad or m). For the gripper, whose whole range is 0.032 m, that is far too coarse: a
-request for 15 mm stops after 7 mm. `PreciseMoveJointsMotion` is the same motion with a tolerance you
-choose. Change `DEFAULT_TOLERANCE` and watch the gripper test fail.
+An action is a small dataclass. A *goal action* reaches one goal and creates it in
+`create_goal()`; `MoveWristAction` is the inverse kinematics plus one joint goal. A *sequential
+action* creates its steps in `create_steps()`. Every joint goal (`motions.joint_goal`) has a
+tolerance: a joint is "reached" once it is that close. CoraPlex accepts any tolerance, but for the
+gripper, whose whole range is 0.032 m, a coarse one such as 0.01 stops a request for 15 mm after
+7 mm. Change `DEFAULT_TOLERANCE` in `motions.py` to 0.01 and watch the gripper test fail.
 
 ### 5. Show it in Gazebo
 
@@ -144,11 +144,13 @@ report the arm there. This is what the process module of the Lisp tutorial did.
   this; the simulator silently stops at the limit.)
 * **Brick orientation.** The gripper roll is the negative of the brick orientation `phi`, as in the
   commands the module 4 program sends.
-* **Plan building and execution are separate.** CoraPlex builds the whole plan first, then runs the
-  motions. A step in the middle of a plan cannot read the robot state to decide what to do next; run
-  the steps separately (as `run_mirrored` does) when you need that.
-* **No grasp physics.** The CoraPlex world is a kinematic model: it has no bricks. Whether the
-  simulated Gazebo gripper holds a brick is a separate (known) limitation described in `MIGRATION.md`.
+* **Plan building and execution are separate.** CoraPlex compiles the whole statechart first, then
+  runs it, and each action computes its joint targets when it joins the statechart. A step in the
+  middle of a plan therefore cannot read the robot state to decide what to do next; run the steps
+  separately (as `run_mirrored` does) when you need that.
+* **No grasp physics.** The CoraPlex world is a kinematic model: it has no bricks. The Gazebo
+  simulator does hold a brick between the fingers; `GRIPPER_LENGTH` (90 mm) is the length of its
+  gripper, like the `EFFECTOR` of module 4's `robot_simulator_config.txt`.
 * **Parser requirement.** CoraPlex requires an explicit `<axis>` on every moving joint. The URDF of
   `lynxmotion_al5d_description` now states the axis of `right_finger_joint`, which previously
   relied on the URDF default.

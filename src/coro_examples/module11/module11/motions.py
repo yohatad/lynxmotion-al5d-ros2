@@ -1,43 +1,30 @@
-"""A custom motion designator.
+"""The joint goal every AL5D action is made of.
 
-Motions are the lowest level of a CoraPlex plan: each one builds exactly one *goal* for the
-motion statechart that moves the robot. The built-in ``MoveJointsMotion`` calls a goal "reached"
-once every joint is within 0.01 (rad or m) of its target. That is fine for the revolute joints
-of the arm but not for the gripper, whose whole range is 0.032 m: a request for 15 mm would
-stop after about 7 mm. :class:`PreciseMoveJointsMotion` is the same motion with a tolerance
-you choose, and shows how little code a new motion needs.
+In CoraPlex a motion is a Giskard task: the actions of a plan create the tasks they need when
+they join the statechart. The AL5D actions all move named joints to target positions with a
+``JointPositionList``, which counts as reached once every joint is within its ``threshold``.
+
+The threshold matters for the gripper: the arm joints are in radians, but the gripper moves only
+0.032 m in total, so a coarse tolerance such as 0.01 would stop a request for 15 mm after about
+7 mm. :data:`DEFAULT_TOLERANCE` is fine enough for both.
 """
 
-from dataclasses import dataclass
-from typing import List
-
-from coraplex.robot_plans.motions.base import BaseMotion
-from giskardpy.motion_statechart.tasks.joint_tasks import JointPositionList, JointState
+from giskardpy.motion_statechart.tasks.joint_tasks import JointPositionList
+from semantic_digital_twin.datastructures.joint_state import JointState
 
 #: Tolerance used by the tutorial: 1 mrad for the arm joints, 1 mm for the gripper
 DEFAULT_TOLERANCE = 0.001
 
 
-@dataclass
-class PreciseMoveJointsMotion(BaseMotion):
-    """Move the named joints to the given positions within ``tolerance``."""
+def joint_goal(world, names, positions, tolerance=DEFAULT_TOLERANCE):
+    """A task moving the joints ``names`` of ``world`` to ``positions`` within ``tolerance``.
 
-    names: List[str]
-    """Names of the joints to move (``Joint1`` ... ``Joint5``, ``Gripper``)."""
-
-    positions: List[float]
-    """Target positions, in the order of ``names`` (radians; metres for the gripper)."""
-
-    tolerance: float = DEFAULT_TOLERANCE
-    """The motion is finished when every joint error is below this value."""
-
-    def perform(self):
-        return
-
-    @property
-    def _motion_chart(self):
-        connections = [self.world.get_connection_by_name(name) for name in self.names]
-        return JointPositionList(
-            goal_state=JointState.from_mapping(dict(zip(connections, self.positions))),
-            threshold=self.tolerance,
-        )
+    :param names: joint names (``Joint1`` ... ``Joint5``, ``Gripper``)
+    :param positions: target positions in the order of ``names`` (radians; metres for the gripper)
+    """
+    connections = [world.get_connection_by_name(name) for name in names]
+    return JointPositionList(
+        goal_state=JointState.from_mapping(dict(zip(connections, positions))),
+        threshold=tolerance,
+        name=f'move {", ".join(names)}',
+    )
