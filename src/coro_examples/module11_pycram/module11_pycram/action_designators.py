@@ -1,0 +1,207 @@
+"""Action designators of the AL5D and their plans (action-designators.lisp and high-level-plans.lisp).
+
+An action designator describes a task (*pick the brick at this pose*). Its ``plan()`` says how,
+in terms of motions and other actions, exactly as the Lisp functions ``pick``, ``place``, ...
+did with ``exe:perform``. Every action has a ``description()``: the designator you put in a plan.
+A description may list several values for a parameter; PyCRAM then tries them in order when the
+plan asks for the next solution (see :mod:`plans`).
+
+=============================================================  ==============================
+Lisp                                                           Python
+=============================================================  ==============================
+``(an action (type approaching) (at ?target))``                ``ApproachAction.description(target)``
+``(an action (type picking) (from ?pose))``                    ``PickAction.description(pose)``
+``(an action (type placing) (to ?pose))``                      ``PlaceAction.description(pose)``
+``(an action (type picking-and-placing) (from ?a) (to ?b))``   ``PickAndPlaceAction.description(a, b)``
+``(an action (type demoing))``                                 ``DemoAction.description()``
+``(go-home)``                                                  ``GoHomeAction.description()``
+``(defun pick (?destination) ...)``                            ``PickAction.plan()``
+=============================================================  ==============================
+
+Poses of bricks are given by :func:`brick_pose`: the position of the brick on the table and its
+orientation about z; the gripper grasps it from above, turned like the brick.
+"""
+
+import math
+import time
+from dataclasses import dataclass
+
+from typing_extensions import Iterable, Type, Union
+
+from pycram.datastructures.partial_designator import PartialDesignator
+from pycram.datastructures.pose import PoseStamped
+from pycram.has_parameters import has_parameters
+from pycram.plan import with_plan
+from pycram.robot_plans.actions.base import ActionDescription
+from pycram.tf_transformations import quaternion_from_euler
+
+from module11_pycram.location_designators import STEPS, DemoLocation
+from module11_pycram.motion_designators import GraspingMotion, MovingMotion
+from module11_pycram.robot import END_EFFECTOR_LENGTH, HOME
+from module11_pycram.robot_control import pitch_and_yaw, wrist_pose
+
+#: Gripper opening (m) to approach a brick, and to hold one (a brick is 15.8 mm wide)
+GRIPPER_OPEN = 0.030
+GRIPPER_CLOSED = 0.015
+#: Height above the grasp pose from which the gripper approaches and to which it lifts (m)
+APPROACH_DISTANCE = 0.020
+#: Height above the table at which the gripper holds a brick (m)
+GRASP_Z = 0.005
+
+
+def brick_pose(x, y, z=0.0, theta=0.0):
+    """Pose of a brick on the table: position (m) and orientation ``theta`` about z (rad)."""
+    return PoseStamped.from_list([x, y, z], list(quaternion_from_euler(0.0, 0.0, theta)))
+
+
+def grasp_pose(brick):
+    """Wrist pose that holds ``brick`` (a :func:`brick_pose`): above it, gripper down, turned like it."""
+    _, theta = pitch_and_yaw(brick)
+    p = brick.position
+    return wrist_pose(p.x, p.y, p.z + END_EFFECTOR_LENGTH + GRASP_Z, math.pi, theta)
+
+
+def above(pose, distance):
+    """``pose`` moved up by ``distance`` metres."""
+    p, o = pose.position, pose.orientation
+    return PoseStamped.from_list([p.x, p.y, p.z + distance], [o.x, o.y, o.z, o.w])
+
+
+class _Action(ActionDescription):
+    """Actions of this tutorial check nothing before and after their plan."""
+
+    def validate_precondition(self):
+        pass
+
+    def validate_postcondition(self, result=None):
+        pass
+
+
+@has_parameters
+@dataclass
+class ApproachAction(_Action):
+    """Move the wrist :data:`APPROACH_DISTANCE` above ``target``, keeping its orientation."""
+
+    target: PoseStamped
+
+    def plan(self):
+        return MovingMotion(above(self.target, APPROACH_DISTANCE)).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls, target: Union[Iterable[PoseStamped], PoseStamped]
+                    ) -> PartialDesignator[Type['ApproachAction']]:
+        return PartialDesignator(ApproachAction, target=target)
+
+
+@has_parameters
+@dataclass
+class PickAction(_Action):
+    """Open, approach, go down, close, lift: pick the brick at ``source`` (a :func:`brick_pose`)."""
+
+    source: PoseStamped
+
+    def plan(self):
+        goal = grasp_pose(self.source)
+        GraspingMotion(GRIPPER_OPEN).perform()
+        ApproachAction.description(goal).perform()
+        MovingMotion(goal).perform()
+        GraspingMotion(GRIPPER_CLOSED).perform()
+        ApproachAction.description(goal).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls, source: Union[Iterable[PoseStamped], PoseStamped]
+                    ) -> PartialDesignator[Type['PickAction']]:
+        return PartialDesignator(PickAction, source=source)
+
+
+@has_parameters
+@dataclass
+class PlaceAction(_Action):
+    """Approach, go down, open, lift, close: put the held brick at ``destination``."""
+
+    destination: PoseStamped
+
+    def plan(self):
+        goal = grasp_pose(self.destination)
+        ApproachAction.description(goal).perform()
+        MovingMotion(goal).perform()
+        GraspingMotion(GRIPPER_OPEN).perform()
+        ApproachAction.description(goal).perform()
+        GraspingMotion(GRIPPER_CLOSED).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls, destination: Union[Iterable[PoseStamped], PoseStamped]
+                    ) -> PartialDesignator[Type['PlaceAction']]:
+        return PartialDesignator(PlaceAction, destination=destination)
+
+
+@has_parameters
+@dataclass
+class PickAndPlaceAction(_Action):
+    """Pick the brick at ``source`` and place it at ``destination``."""
+
+    source: PoseStamped
+    destination: PoseStamped
+
+    def plan(self):
+        PickAction.description(self.source).perform()
+        PlaceAction.description(self.destination).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls, source: Union[Iterable[PoseStamped], PoseStamped],
+                    destination: Union[Iterable[PoseStamped], PoseStamped]
+                    ) -> PartialDesignator[Type['PickAndPlaceAction']]:
+        return PartialDesignator(PickAndPlaceAction, source=source, destination=destination)
+
+
+@has_parameters
+@dataclass
+class GoHomeAction(_Action):
+    """Arm to its home position, gripper fully open (``go-home`` in Lisp)."""
+
+    def plan(self):
+        from module11_pycram.robot import GRIPPER_MAX
+        from module11_pycram.kinematics import forward_kinematics
+        # the home position as a wrist pose: upper arm up, forearm and gripper pointing forward
+        # (pitch 90 deg), the gripper not rolled (yaw 90 deg gives Joint5 = 0)
+        x, y, z = (value / 1000.0 for value in forward_kinematics(HOME[:3]))
+        MovingMotion(wrist_pose(x, y, z, math.pi / 2, math.pi / 2)).perform()
+        GraspingMotion(GRIPPER_MAX).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls) -> PartialDesignator[Type['GoHomeAction']]:
+        return PartialDesignator(GoHomeAction)
+
+
+@has_parameters
+@dataclass
+class DemoAction(_Action):
+    """The demo of the Lisp tutorial: home, the 13 steps of :class:`DemoLocation`, home.
+
+    ``pause`` (s) is waited after each step, as ``(sleep 3)`` in Lisp; 0 in the world model.
+    """
+
+    pause: float = 0.0
+
+    def plan(self):
+        GoHomeAction.description().perform()
+        for step in range(1, STEPS + 1):
+            for pose in DemoLocation(step_no=step):     # every solution of the designator
+                MovingMotion(pose).perform()
+            time.sleep(self.pause)
+            if step + 1 in (5, 7, 9, 12):
+                GraspingMotion(GRIPPER_OPEN).perform()
+            if step + 1 in (2, 8):
+                GraspingMotion(GRIPPER_CLOSED).perform()
+        GoHomeAction.description().perform()
+
+    @classmethod
+    @with_plan
+    def description(cls, pause: Union[Iterable[float], float] = 0.0
+                    ) -> PartialDesignator[Type['DemoAction']]:
+        return PartialDesignator(DemoAction, pause=pause)

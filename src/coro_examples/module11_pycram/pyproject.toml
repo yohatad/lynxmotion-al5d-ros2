@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "module11_pycram"
+version = "1.0.0"
+description = "Tutorial: the Lynxmotion AL5D with PyCRAM (ROS 2 Jazzy replacement for the Lisp CRAM module 11)"
+requires-python = ">=3.12"
+license = { text = "BSD-3-Clause" }
+# PyCRAM and its dependencies come from ~/cram/pycram_ws and ~/cram/pycram_venv (see the README);
+# the kinematics module needs nothing at all.
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+module11-pycram = "module11_pycram.pick_and_place:main"
+
+[tool.setuptools]
+packages = ["module11_pycram"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

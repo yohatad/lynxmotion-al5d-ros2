@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cram_beginner_tutorial_pycram"
+version = "1.0.0"
+description = "The CRAM beginner tutorial (turtlesim) with PyCRAM: designators, process modules, fluents, plans"
+requires-python = ">=3.12"
+license = { text = "BSD-3-Clause" }
+# PyCRAM and its dependencies come from ~/cram/pycram_ws and ~/cram/pycram_venv (see the README)
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+turtle-tutorial-pycram = "cram_beginner_tutorial_pycram.turtle_tutorial:main"
+
+[tool.setuptools]
+packages = ["cram_beginner_tutorial_pycram"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
