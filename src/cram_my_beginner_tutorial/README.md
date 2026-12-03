@@ -42,5 +42,10 @@ with process_modules_running(TurtlesimNavigation(turtle)):
 Tests: `~/run_tests.sh cram_my_beginner_tutorial` (grounding, fluents and `pursue` without ROS;
 driving, moving and the pen against an offscreen turtlesim).
 
-One fix compared with the Lisp version: its navigation process module called `move-to`, but the
-plan is defined as `move-to-dq`, so a `moving` designator failed; here it calls `move_to_dq`.
+Two changes compared with the Lisp version:
+
+* its navigation process module called `move-to`, but the plan is defined as `move-to-dq`, so a
+  `moving` designator failed; here it calls `move_to_dq`;
+* `move_to_dq` slows down near the goal (at most twice the distance, in m/s) instead of always
+  driving at 3 m/s. At full speed a late pose message lets the turtle drive past the 0.1 m
+  circle, and on a busy computer it can keep overshooting until the 60 s timeout.

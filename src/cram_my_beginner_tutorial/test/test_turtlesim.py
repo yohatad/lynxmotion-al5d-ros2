@@ -33,9 +33,11 @@ class TestProcessModulesOnTurtlesim(unittest.TestCase):
     def test_1_move_reaches_the_goal(self):
         from cram_my_beginner_tutorial.process_modules import move
         for x, y in [(8.0, 5.5), (8.0, 8.0), (3.0, 3.0)]:
-            self.assertTrue(move(self.turtle, x, y), f'goal ({x}, {y}) not reached')
+            reached = move(self.turtle, x, y)
             time.sleep(0.3)   # let the stop command take effect
             pose = self.turtle.pose.value
+            self.assertTrue(reached, f'goal ({x}, {y}) not reached in 60 s, the turtle is at '
+                                     f'({pose.x:.2f}, {pose.y:.2f})')
             # stops within the 0.1 m threshold plus what it travels before the stop arrives
             self.assertLess(math.hypot(pose.x - x, pose.y - y), 0.3,
                             f'stopped at ({pose.x:.2f}, {pose.y:.2f}) for goal ({x}, {y})')

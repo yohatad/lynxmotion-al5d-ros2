@@ -4,7 +4,12 @@
 drive straight, and stop as soon as a fluent says the goal is reached. ``pursue`` runs the
 driving loop and the ``wait-for`` side by side and stops both when the first one finishes,
 like ``cpl:pursue``. The reached-fluent is recomputed on every pose message (62.5 Hz), not
-at the 10 Hz of the loop, which is why the turtle stops within the threshold even at 3 m/s.
+at the 10 Hz of the loop.
+
+Unlike the Lisp plan, which always drives at 3 m/s, the turtle slows down near the goal
+(``speed`` at most ``slow_down`` times the distance). At full speed it covers 5 cm between
+two pose messages and 30 cm between two loop steps, so on a busy computer late messages let it
+drive past the 0.1 m circle, turn round and overshoot again until the timeout.
 """
 
 import math
@@ -57,8 +62,11 @@ def pursue(*forms):
 
 
 def move_to_dq(turtle, goal, distance_threshold=0.1, timeout=60.0, heading_tolerance=0.00001,
-               speed=3.0):
+               speed=3.0, slow_down=2.0):
     """Send velocity commands until the turtle is within ``distance_threshold`` of ``goal``.
+
+    The forward speed is ``speed`` (m/s), reduced to ``slow_down`` times the distance to the
+    goal when that is smaller (0.2 m/s at the threshold).
 
     :return: True when the goal was reached, False when ``timeout`` (s) expired first.
     """
@@ -85,7 +93,8 @@ def move_to_dq(turtle, goal, distance_threshold=0.1, timeout=60.0, heading_toler
                 if abs(relative_angle_to(goal, pose)) > heading_tolerance:
                     turtle.send_vel_cmd(0.0, calculate_angular_cmd(goal, pose))
                 else:
-                    turtle.send_vel_cmd(speed, 0.0)
+                    distance = math.hypot(goal[0] - pose.x, goal[1] - pose.y)
+                    turtle.send_vel_cmd(min(speed, slow_down * distance), 0.0)
             stop.wait(0.1)   # (wait-duration 0.1)
         return False
 
