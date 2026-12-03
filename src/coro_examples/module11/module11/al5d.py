@@ -68,3 +68,33 @@ def joint_positions(world):
         if name in ALL_JOINTS:
             positions[name] = float(connection.position)
     return positions
+
+
+def show_in_rviz(world, node_name='module11_rviz'):
+    """Publish ``world`` for RViz2 until the returned function is called.
+
+    The tf tree of the world goes to ``/tf`` and its shapes to the ``MarkerArray``
+    ``/semworld/viz_marker`` (durability TRANSIENT_LOCAL); both are sent whenever the world
+    changes, so nothing has to spin the node. In RViz2 set the fixed frame to the world's root,
+    ``lynxmotion_al5d/world``.
+
+    :return: a function that stops publishing
+    """
+    import rclpy
+    from semantic_digital_twin.adapters.ros.tf_publisher import TFPublisher
+    from semantic_digital_twin.adapters.ros.visualization.viz_marker import VizMarkerPublisher
+
+    owns_rclpy = not rclpy.ok()
+    if owns_rclpy:
+        rclpy.init()
+    node = rclpy.create_node(node_name)
+    publishers = [TFPublisher(node=node, _world=world)]
+    publishers.append(VizMarkerPublisher(_world=world, node=node))
+
+    def stop():
+        for publisher in publishers:
+            publisher.stop()
+        node.destroy_node()
+        if owns_rclpy:
+            rclpy.shutdown()
+    return stop

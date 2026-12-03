@@ -69,6 +69,11 @@ docker compose --profile cram run --rm cram tutorial --simulator
 Options: `--source X Y Z`, `--destination X Y Z` (millimetres), `--source-phi`, `--destination-phi`
 (brick orientation, degrees).
 
+To watch the plan in RViz2, add `--rviz`: the CoraPlex world is published on `/tf` and as the
+`MarkerArray` `/semworld/viz_marker`, and the steps run one at a time with a pause (`--delay`,
+0.5 s by default). In `rviz2` set the fixed frame to `lynxmotion_al5d/world`, add a MarkerArray
+display on that topic and set its durability to Transient Local.
+
 ## Walk-through
 
 ### 1. A world with the AL5D
