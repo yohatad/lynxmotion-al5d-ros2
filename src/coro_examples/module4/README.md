@@ -19,7 +19,7 @@ ros2 launch lynxmotion_al5d_description sim.launch.py
 ros2 run lynxmotion_al5d_description spawn_brick -c red -x 0.1 -y 0.15
 ```
 
-The programs control the real robot unless the configuration file contains `SIMULATOR TRUE`. `robot_simulator_config.txt` is the simulator variant of `robot_1_config.txt`; name it on the first line of the input file to run in Gazebo. To use your own input files without editing the installed ones, set `CORO_DATA_DIR_MODULE4` to a directory that contains them.
+The programs control the real robot unless the configuration file contains `SIMULATOR TRUE`. `robot_simulator_config.txt` is the simulator variant of `robot_1_config.txt`, with the length of the simulated gripper (`EFFECTOR 0 0 90`); name it on the first line of the input file to run in Gazebo. To use your own input files without editing the installed ones, set `CORO_DATA_DIR_MODULE4` to a directory that contains them.
 
 The simulated gripper does not yet pick up the brick reliably (see MIGRATION.md in the repository root); the arm does move to it.
 

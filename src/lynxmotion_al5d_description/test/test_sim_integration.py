@@ -151,16 +151,18 @@ class TestSimulation(unittest.TestCase):
         self.move_arm(HOME[:5] + [GRIPPER_OPEN])
 
     def test_04_fingers_follow_the_gripper(self):
-        # Gripper = 0.02 m: right = 0.015875 - 0.5 * 0.02, left = right - 0.0025. Smaller
-        # openings (below ~0.016 m) make the two fingers hit each other, so the test avoids them.
+        # Gripper = 0.02 m: each finger = 0.015875 - 0.5 * 0.02.
+        # The fingers move one after the other, so wait for both rather than check the second
+        # finger the moment the first one arrives.
+        def fingers_at(value):
+            return all(abs(self.joints.get(name, 9) - value) < 0.001
+                       for name in ('right_finger_joint', 'left_finger_joint'))
         self.move_arm(HOME[:5] + [0.02])
-        self.wait_for(lambda: abs(self.joints.get('right_finger_joint', 9) - 0.005875) < 0.001,
-                      15.0, f'right finger did not follow the gripper: {self.joints}')
-        self.assertAlmostEqual(self.joints['left_finger_joint'], 0.003375, delta=0.001)
+        self.wait_for(lambda: fingers_at(0.005875), 15.0, 'fingers did not follow the gripper')
         self.move_arm(HOME[:5] + [GRIPPER_OPEN])  # open again
-        self.wait_for(lambda: self.joints.get('right_finger_joint', 9) < 0.002, 15.0,
-                      f'right finger did not open: {self.joints}')
-        self.assertLess(self.joints['left_finger_joint'], 0.002)
+        self.wait_for(lambda: (self.joints.get('right_finger_joint', 9) < 0.002
+                               and self.joints.get('left_finger_joint', 9) < 0.002),
+                      15.0, 'fingers did not open')
 
     def test_05_malformed_command_is_ignored(self):
         before = dict(self.joints)

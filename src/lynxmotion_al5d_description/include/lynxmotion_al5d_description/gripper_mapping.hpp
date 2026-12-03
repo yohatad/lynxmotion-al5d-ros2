@@ -11,7 +11,7 @@ namespace lynxmotion_al5d
 struct GripperGeometry
 {
   double base_width{0.03175};   // opening between the fingers when fully open (m)
-  double left_offset{-0.0025};  // left finger = right finger + offset (as the URDF mimic tag)
+  double left_offset{0.0};      // left finger = right finger + offset (as the URDF mimic tag)
 };
 
 struct Fingers

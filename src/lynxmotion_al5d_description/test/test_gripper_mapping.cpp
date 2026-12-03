@@ -15,7 +15,7 @@ TEST(GripperMapping, FullyOpenGripper)
   const GripperGeometry g;
   const auto f = fingersFromGripper(g.base_width, g);
   EXPECT_DOUBLE_EQ(f.right, 0.0);
-  EXPECT_DOUBLE_EQ(f.left, 0.0);  // -0.0025 offset is clamped to the joint limit
+  EXPECT_DOUBLE_EQ(f.left, 0.0);
 }
 
 TEST(GripperMapping, ClosedGripper)
@@ -23,7 +23,7 @@ TEST(GripperMapping, ClosedGripper)
   const GripperGeometry g;
   const auto f = fingersFromGripper(0.0, g);
   EXPECT_NEAR(f.right, g.base_width / 2.0, 1e-12);
-  EXPECT_NEAR(f.left, g.base_width / 2.0 - 0.0025, 1e-12);
+  EXPECT_NEAR(f.left, g.base_width / 2.0, 1e-12);
 }
 
 TEST(GripperMapping, MatchesUrdfMimicRelationInTheMiddle)
@@ -32,7 +32,15 @@ TEST(GripperMapping, MatchesUrdfMimicRelationInTheMiddle)
   const double gripper = 0.01;
   const auto f = fingersFromGripper(gripper, g);
   EXPECT_NEAR(f.right, g.base_width / 2.0 - 0.5 * gripper, 1e-12);  // multiplier -0.5, offset w/2
-  EXPECT_NEAR(f.left, f.right - 0.0025, 1e-12);                     // mimic right, offset -0.0025
+  EXPECT_NEAR(f.left, f.right, 1e-12);                              // mimic right
+}
+
+TEST(GripperMapping, LeftOffsetIsAppliedAndClamped)
+{
+  GripperGeometry g;
+  g.left_offset = -0.0025;
+  EXPECT_NEAR(fingersFromGripper(0.01, g).left, g.base_width / 2.0 - 0.005 - 0.0025, 1e-12);
+  EXPECT_DOUBLE_EQ(fingersFromGripper(g.base_width, g).left, 0.0);  // clamped to the joint limit
 }
 
 TEST(GripperMapping, FingersStayWithinJointLimitsForAnyInput)
@@ -66,7 +74,7 @@ TEST(ExpandArmCommand, SixValuesBecomeEight)
   EXPECT_DOUBLE_EQ(out[4], 0.3);
   EXPECT_DOUBLE_EQ(out[5], 0.01);
   EXPECT_NEAR(out[6], 0.03175 / 2.0 - 0.005, 1e-12);
-  EXPECT_NEAR(out[7], out[6] - 0.0025, 1e-12);
+  EXPECT_NEAR(out[7], out[6], 1e-12);
 }
 
 TEST(ExpandArmCommand, GripperIsClamped)

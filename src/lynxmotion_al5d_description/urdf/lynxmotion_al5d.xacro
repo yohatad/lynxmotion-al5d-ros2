@@ -128,13 +128,13 @@
             <geometry>
                 <mesh filename="package://lynxmotion_al5d_description/meshes/robot_parts/finger_left.dae" />
             </geometry>
-            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="0.001 -0.005 0" />
+            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="${left_finger_mesh_x} -0.005 0" />
         </visual>
         <collision>
             <geometry>
-                <mesh filename="package://lynxmotion_al5d_description/meshes/robot_parts/finger_left.dae" />
+                <box size="${fingertip_thickness} ${fingertip_length} ${fingertip_width}" />
             </geometry>
-            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="0.001 -0.005 0" />
+            <origin xyz="${fingertip_thickness/2} ${fingertip_y + fingertip_length/2} 0.003" />
         </collision>
         <xacro:inertial_matrix_bis mass="0.002" />
     </link>
@@ -144,13 +144,13 @@
             <geometry>
                 <mesh filename="package://lynxmotion_al5d_description/meshes/robot_parts/finger_right.dae" />
             </geometry>
-            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="-0.003 -0.005 0" />
+            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="${right_finger_mesh_x} -0.005 0" />
         </visual>
         <collision>
             <geometry>
-                <mesh filename="package://lynxmotion_al5d_description/meshes/robot_parts/finger_right.dae" />
+                <box size="${fingertip_thickness} ${fingertip_length} ${fingertip_width}" />
             </geometry>
-            <origin rpy="${PI/2} 0 ${-PI/2}" xyz="-0.003 -0.005 0" />
+            <origin xyz="${-fingertip_thickness/2} ${fingertip_y + fingertip_length/2} 0.003" />
         </collision>
         <xacro:inertial_matrix_bis mass="0.002" />
     </link>
@@ -191,10 +191,15 @@
     </link>
 
     <!-- Adding joints -->
+    <!-- The arm follows the kinematics of the course programs (module 4 computeJointAngles): the
+         base axis at the world origin, the shoulder axis on it 70 mm up, 146 mm to the elbow and
+         187 mm to the wrist. The ROS 1 model had the shoulder 20 mm in front of the base axis and a
+         181 mm forearm with a 5 mm offset, which put the gripper up to 12 mm away from where the
+         programs sent it. -->
     <joint name="world_to_robot" type="fixed">
         <parent link="world" />
         <child link="robot_support" />
-        <origin rpy="0 0 ${PI}" />
+        <origin xyz="0 0.02 0" rpy="0 0 ${PI}" />
         <dynamics damping="1.0" friction="0.8" />
     </joint>
 
@@ -223,7 +228,7 @@
         <parent link="robot_base_top_box" />
         <child link="shoulder" />
         <axis xyz="1 0 0"/>
-        <origin xyz="0 0.02 0.07" />
+        <origin xyz="0 0 0.07" />
         <limit effort="100" velocity="3" lower="0" upper="${PI}" />
         <dynamics damping="1.0" friction="0.8" />
     </joint>
@@ -241,7 +246,7 @@
         <parent link="elbow" />
         <child link="wrist" />
         <axis xyz="1 0 0" />
-        <origin xyz="0 0.181 0.005" rpy="0 0 0"/>
+        <origin xyz="0 ${elbow_to_wrist} 0" rpy="0 0 0"/>
         <limit effort="40" velocity="3" lower="${-PI/2}" upper="${PI/2}" />
         <dynamics damping="5.0" friction="0.08" />
     </joint>
@@ -259,7 +264,7 @@
         <parent link="gripper" />
         <child link="right_finger" />
         <axis xyz="1 0 0" />
-        <origin xyz="-${finger_origin_x} -0.015 0" />
+        <origin xyz="${-gripper_base_width/2} -0.015 0" />
         <limit effort="${finger_max_effort}" velocity="0.1" lower="0" upper="${gripper_base_width/2}" />
         <!-- Gazebo has no mimic support; in simulation the fingers are driven by command_relay -->
         <xacro:unless value="$(arg use_sim)">
@@ -271,12 +276,11 @@
    <joint name="left_finger_joint" type="prismatic">
         <parent link="gripper" />
         <child link="left_finger" />
-        <origin xyz="${finger_origin_x} -0.015 0" />
+        <origin xyz="${gripper_base_width/2} -0.015 0" />
         <axis xyz="-1 0 0" />
         <limit effort="${finger_max_effort}" velocity="0.1" lower="0" upper="${gripper_base_width/2}" />
-        <!-- Added an offset to fix issues in Rviz -->
         <xacro:unless value="$(arg use_sim)">
-            <mimic joint="right_finger_joint" offset="-0.0025" />
+            <mimic joint="right_finger_joint" />
         </xacro:unless>
         <dynamics damping="1.0" friction="0.16" />
     </joint>
@@ -323,6 +327,16 @@
     </gazebo>
 
     <!-- The fingers follow the Gripper joint through the <mimic> tags on the finger joints -->
+
+    <!-- Grip: rubber-like friction on the fingertip pads -->
+    <gazebo reference="right_finger">
+        <mu1>${fingertip_friction}</mu1>
+        <mu2>${fingertip_friction}</mu2>
+    </gazebo>
+    <gazebo reference="left_finger">
+        <mu1>${fingertip_friction}</mu1>
+        <mu2>${fingertip_friction}</mu2>
+    </gazebo>
 
     <!-- Overhead camera -->
     <gazebo reference="camera_link">

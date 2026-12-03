@@ -38,6 +38,7 @@
     <xacro:property name="top_box_mass" value="1" />
 
     <xacro:property name="shoulder_to_elbow" value="0.146" />
+    <xacro:property name="elbow_to_wrist" value="0.187" />
     <xacro:property name="shoulder_width" value="0.034" />
     <xacro:property name="shoulder_height" value="0.01"/>
     <xacro:property name="shoulder_mass" value="0.5" />
@@ -69,10 +70,25 @@
     <xacro:property name="finger_depth" value="0.06" />
     <xacro:property name="finger_mass" value="0.02" />
 
-    <!-- Distance of each finger joint from the gripper centre line. Chosen so that the gap between
-         the finger plates equals the Gripper joint value (the ROS 1 model used 0.005, which made the
-         plates overlap at the 15 mm closing distance the course programs use for a 15.8 mm brick). -->
-    <xacro:property name="finger_origin_x" value="0.0183" />
+    <!-- The fingers are placed so that the gap between the fingertips equals the Gripper joint
+         value, as the course programs assume: both finger joints follow Gripper as
+         width/2 - Gripper/2 (the mimic tags, and command_relay in simulation), and each finger frame
+         lies on the inner face of its fingertip, at -/+ Gripper/2. (In the ROS 1 model the
+         fingertips were still 11 mm apart when fully closed, so they could not hold a 15.8 mm
+         brick.) -->
+
+    <!-- x of each finger mesh in its link that puts the inner face of the fingertip lip on the
+         finger frame (measured from the meshes) -->
+    <xacro:property name="right_finger_mesh_x" value="0.01572" />
+    <xacro:property name="left_finger_mesh_x" value="-0.01102" />
+
+    <!-- Contact pad of each fingertip (a box: meshes make poor contacts): its inner face is the
+         finger frame; it reaches from the tip (fingertip_y below the finger frame) up the finger -->
+    <xacro:property name="fingertip_y" value="-0.039" />
+    <xacro:property name="fingertip_thickness" value="0.004" />
+    <xacro:property name="fingertip_length" value="0.012" />
+    <xacro:property name="fingertip_width" value="0.018" />
+    <xacro:property name="fingertip_friction" value="1.5" />
 
     <!-- Largest force each finger may apply (N). A brick weighs half a gram: the 100 N the ROS 1
          joint limit allowed made the simulator fling anything the gripper closed on. -->

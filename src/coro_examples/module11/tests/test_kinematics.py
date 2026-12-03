@@ -3,7 +3,7 @@
 import math
 
 from module11.kinematics import (
-    A3, A4, ARM_JOINTS, D1, forward_kinematics, gripper_joint_value, GRIPPER_LENGTH,
+    A3, A4, ARM_JOINTS, D1, forward_kinematics, gripper_joint_value,
     inverse_kinematics, JOINT_LIMITS, UnreachablePose, within_working_envelope, WristPose)
 import pytest
 
@@ -74,9 +74,10 @@ def test_gripper_pointing_down_has_its_axis_pointing_down():
 
 
 def test_matches_the_joint_commands_of_the_module4_program():
-    # Joint commands the C++ pickAndPlace sent to the simulator for a brick at (-60, 175),
-    # gripper pointing down 5 mm above the brick (wrist at 5 + 105 mm), brick turned by 90 degrees.
-    joints = inverse_kinematics(WristPose(-60, 175, 5 + GRIPPER_LENGTH, -180.0, -90.0))
+    # Joint commands the C++ pickAndPlace computes for a brick at (-60, 175) with EFFECTOR 105
+    # (robot_1_config.txt): gripper pointing down 5 mm above the brick (wrist at 5 + 105 mm),
+    # brick turned by 90 degrees.
+    joints = inverse_kinematics(WristPose(-60, 175, 5 + 105, -180.0, -90.0))
     assert joints[0] == pytest.approx(-0.33, abs=0.01)
     assert joints[1] == pytest.approx(1.37, abs=0.01)
     assert joints[2] == pytest.approx(-1.95, abs=0.01)

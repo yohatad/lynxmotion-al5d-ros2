@@ -139,12 +139,20 @@ class TestPickAndPlaceInSimulator(unittest.TestCase):
                                msg=f'brick did not start at the pick position: {first}')
         self.assertAlmostEqual(first[2], PICK[1] / 1000.0, delta=0.03)
 
-        # KNOWN LIMITATION: whether the simulated fingers lift the brick depends on the
-        # gripper geometry in the simulator (see the README), so it is not asserted.
-        # The arm must however have descended to the brick and come back: the shoulder joint
-        # (index 1) is commanded through a wide range during the approach and departure.
+        # ... the arm descended to it and came back: the shoulder joint (index 1) is commanded
+        # through a wide range during the approach and departure ...
         shoulder = [c[1] for c in self.commands]
         self.assertGreater(max(shoulder) - min(shoulder), 0.1, 'the arm never moved to the brick')
+
+        # ... the gripper lifted it, and put it down at the place position (its last pose
+        # before the program removes it)
+        self.assertGreater(max(t[3] for t in track), 0.02, 'the brick was never lifted')
+        last = track[-1]
+        self.assertAlmostEqual(last[1], PLACE[0] / 1000.0, delta=0.01,
+                               msg=f'brick did not arrive at the place position: {last}')
+        self.assertAlmostEqual(last[2], PLACE[1] / 1000.0, delta=0.01,
+                               msg=f'brick did not arrive at the place position: {last}')
+        self.assertLess(abs(last[3]), 0.005, f'brick is not on the floor: {last}')
 
 
 @launch_testing.post_shutdown_test()

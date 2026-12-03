@@ -64,27 +64,27 @@ i. `Media/bricks.png` is named in `cameraInvPerspectiveMonocularInput.txt` but m
 j. Programs crashed on Ctrl-C or shutdown (globals destroyed after the ROS context); all mains now release ROS objects
    in order and treat an interrupt as a normal exit.
 
-## 4. Simulated grasping (known limitation)
+## 4. Simulated grasping
 
-The pick-and-place programs drive the arm to the brick correctly (joint tracking error below 0.01 rad; the commanded
-and measured poses agree), but the simulated gripper does not reliably lift the brick:
+The ROS 1 model could not pick up a brick, for two reasons found by measuring the meshes and by closing the gripper
+on a brick in Gazebo:
 
-* In the ROS 1 model the finger plates overlap at the 15 mm closing distance the programs use for a 15.8 mm brick
-  (gap = `Gripper` - 13.5 mm). The finger joint origins were therefore moved outward (`finger_origin_x`, 5 mm to 18.3 mm)
-  so that the gap equals the `Gripper` value, as the programs assume, and the finger force limit was reduced from 100 N to 1 N
-  (the brick was otherwise thrown away at 4 m/s).
-* The fingertips of the modelled gripper hang about 25 mm higher than the 105 mm effector length in the shipped
-  configurations assumes, so a pick needs an `EFFECTOR` value around 60 to 75 mm for the simulator. A sweep of that value
-  did not give a reliable grasp, so the shipped `robot_simulator_config.txt` keeps the real-robot value.
+* **Fingers.** The finger meshes sit 12 to 19 mm outside their joint frames, so the fingertips were still 11 mm apart
+  when fully closed (38 mm after an earlier attempt that moved the joint origins outward): they never touched a
+  15.8 mm brick. Now each finger frame lies on the inner face of its fingertip, both fingers follow `Gripper` as
+  `width/2 - Gripper/2`, so the gap between the fingertips equals the `Gripper` value as the programs assume, and the
+  2.5 mm offset of the left finger (which only compensated the misplaced meshes in RViz) is gone. Each fingertip
+  collides through a 4 mm box pad with friction 1.5 instead of its mesh. The finger force limit stays at 1 N.
+* **Arm.** The model differed from the kinematics of the course programs (module 4 `computeJointAngles`): the
+  shoulder axis was 20 mm in front of the base axis and the forearm 181 mm long with a 5 mm offset, instead of
+  187 mm. The gripper ended up 7 mm too high and up to 12 mm to the side of where the programs sent it. The base axis
+  is now at the world origin with the shoulder on it, and the forearm is 187 mm; the finger positions then match the
+  programs' kinematics exactly across the workspace.
 
-Suspected causes, none of them confirmed: finger and brick not aligned when the gripper closes; the effector length
-mismatch above; contact physics of a small brick between two thin fingers; too little finger friction; the gripper
-closing or the arm lifting before the arm has settled. A diagnostic test (close, lift, log brick pose and finger
-positions) would tell them apart.
-
-This needs tuning of the gripper model (collision shapes, contact parameters) against a known-good reference, which was
-not available. The tests therefore check what is verified: the program runs, the arm moves to the brick, the brick is
-spawned at the pick pose and removed afterwards.
+The modelled gripper grasps a brick 90 mm below the wrist (its fingertips reach 94 mm), so `robot_simulator_config.txt`
+has `EFFECTOR 0 0 90` (the real arms of the course use 85 to 110 mm) and module 11 uses the same length. Verified:
+grasp and lift at eight positions and brick orientations across the workspace, and the module 4 `pickAndPlace` test now
+checks that the brick is lifted and put down at the place position.
 
 ## 5. Not migrated
 

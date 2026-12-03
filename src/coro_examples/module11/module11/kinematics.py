@@ -14,8 +14,9 @@ D1 = 70.0
 A3 = 146.0
 #: Elbow-to-wrist link (mm)
 A4 = 187.0
-#: Length of the gripper from the wrist to the middle of the finger tips (mm)
-GRIPPER_LENGTH = 105.0
+#: Length of the gripper from the wrist to the point it grasps at (mm): the simulated AL5D, as the
+#: EFFECTOR of module 4's robot_simulator_config.txt (each real arm has its own, 85 to 110 mm)
+GRIPPER_LENGTH = 90.0
 
 #: Gripper opening for an open and for a closed gripper (mm); a Lego brick is 15.8 mm wide
 GRIPPER_OPEN = 30.0

@@ -84,18 +84,15 @@ Same through `docker compose run --rm test`.
 
 | Level | Where |
 |---|---|
-| Unit | pose maths, CLI parsing, gripper mapping, Gazebo-pose conversion, kinematics, servo mapping, helpers |
+| Unit | pose maths, CLI parsing, gripper mapping, slider mapping, Gazebo-pose conversion, kinematics, servo mapping, helpers |
 | Component | brick manager against a fake simulator (gtest) and against fake Gazebo bridge services (launch test) |
-| Description | xacro expands, URDF/SDF accepted by `gz sdf`, inertias physical, mesh files exist, controller names match |
-| Integration | headless Gazebo: controllers activate, arm/fingers follow commands, camera streams, bricks spawn, fall, teleport, are removed; `pickAndPlace` runs end to end |
+| Description | xacro expands, URDF/SDF accepted by `gz sdf`, inertias physical, mesh files exist, controller names match, launch files (simulation, display, sliders) build |
+| Integration | headless Gazebo: controllers activate, arm/fingers follow commands and sliders, camera streams, bricks spawn, fall, teleport, are removed; `pickAndPlace` moves a brick end to end |
 | Programs | module 2 against real turtlesim, module 3 against turtlesim and a simulated Create 2, module 5 programs under a virtual display |
 | Static | flake8, pep257, cppcheck, cmake and XML lint on the new code |
 
 ## Known limitations
 
-* **Simulated grasping**: the arm reaches the brick, but the AL5D model's fingers do not reliably
-  pick it up (see MIGRATION.md, "Simulated grasping"). Pick-and-place tests assert that the program
-  runs and moves the arm, not that the brick arrives.
 * Physical robot access from Docker on Windows is untested (see above).
 * `module11` is a rewrite, not a port: the Lisp CRAM it was written for is archived. It is now a Python tutorial on CoraPlex (see `src/coro_examples/module11/README.md`), in its own optional image (`docker compose --profile cram ...`), because CoraPlex adds several GB of dependencies.
 * `robotCameraModelDataSimulator` of module 5 was already disabled in the original build and is not shipped.
