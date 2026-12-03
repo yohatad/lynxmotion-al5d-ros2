@@ -46,9 +46,16 @@ class TestProcessModulesOnTurtlesim(unittest.TestCase):
         from cram_my_beginner_tutorial.process_modules import drive
         before = self.turtle.pose.value
         self.assertTrue(drive(self.turtle, 1.0, 0.0))
-        time.sleep(1.5)   # turtlesim applies a command for one second
-        after = self.turtle.pose.value
-        self.assertGreater(math.hypot(after.x - before.x, after.y - before.y), 0.5)
+        # turtlesim applies a command for one second, so the turtle normally drives 1 m. On a
+        # slow computer turtlesim pauses: it then publishes the new pose late, and drives
+        # anywhere from 0.3 to 3.5 m. So wait for the turtle and only check that it drove.
+        deadline = time.monotonic() + 15.0
+        moved = 0.0
+        while moved <= 0.1 and time.monotonic() < deadline:
+            time.sleep(0.1)
+            after = self.turtle.pose.value
+            moved = math.hypot(after.x - before.x, after.y - before.y)
+        self.assertGreater(moved, 0.1, 'the turtle did not drive in 15 s')
 
     def test_3_set_pen_is_answered(self):
         from cram_my_beginner_tutorial.process_modules import set_pen
