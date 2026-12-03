@@ -15,6 +15,17 @@ with `ros2 launch lynxmotion_al5d_description sim.launch.py headless:=true` runn
 - [ ] The shuttle: `module11-pycram shuttle --real` (40 motions).
 - [ ] The physical AL5D, once a driver listens on `/lynxmotion_al5d/joints_positions/commands`.
 
+## Joint limits: the model allows more than the real servos
+
+- [ ] Reject poses outside the servo range in module 4. `computeServoPositions`
+      (`src/coro_examples/module4/src/lynxmotionUtilities.cpp`) always returns `true`, and the
+      simulator branch of `setJointAngles` does not call it, so neither path checks the range.
+      The range depends on each robot's `HOME` and `DEGREE` (`data/robot_N_config.txt`) and the
+      pulse range of the servo controller (about 500 to 2500 us). For robot 1, the base reaches
+      about -98 to +102 degrees and the wrist roll about -103 to +97, while the model
+      (`lynxmotion_al5d.xacro`) allows +-180 for both. So Gazebo accepts poses that the real arm
+      cannot reach; there the servo stops at its end. Already so in the ROS 1 version.
+
 ## Docker images not built yet
 
 - [ ] `pycram` (`docker/Dockerfile.pycram`): build it and run `docker compose --profile pycram run --rm pycram test`.
