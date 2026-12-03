@@ -3,5 +3,9 @@
 **/build
 **/install
 **/log
+src/third_party
+**/*.egg-info
+src/assignment1
+src/assignment2
 **/__pycache__
 **/*.pyc
