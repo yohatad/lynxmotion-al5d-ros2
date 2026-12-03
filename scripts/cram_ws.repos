@@ -1,0 +1,77 @@
+# The repositories of the ROS workspace CoraPlex needs (~/cram/cram_ws), each at a fixed commit.
+#
+# CoraPlex 26.11.0 (c33fca0) lists these repositories by branch, so its own setup script installs
+# whatever the branches hold on the day it runs. The commits below are those of CoraPlex's CI
+# image of 2026-11-24, the last image its tests passed on before the release. Read by
+# scripts/setup_cram_ws.py; `vcs import src < cram_ws.repos` gives the same checkouts.
+#
+# When CRAM_REF changes, take the commits from the CI image of the new release.
+repositories:
+  iai_maps:                          # branch ros-jazzy
+    type: git
+    url: https://github.com/code-iai/iai_maps.git
+    version: c054f7dcd9b7fb864f78ce702898db71c95fb7b3
+  iai_robots:                        # branch ros-jazzy
+    type: git
+    url: https://github.com/code-iai/iai_robots.git
+    version: f9791db1199fc1d2e3962be27088a0373931afaa
+  iai_pr2:                           # branch ros-jazzy-main
+    type: git
+    url: https://github.com/code-iai/iai_pr2.git
+    version: 44009944748bb8c0b9a7ecae73721bc8a6a76f1d
+  hsr_description:                   # branch ros2-jazzy
+    type: git
+    url: https://github.com/code-iai/hsr_description.git
+    version: 22986dbb9bd1ca96334a3604405afe36fc6defa5
+  iai_tracy:                         # branch ros2-jazzy
+    type: git
+    url: https://github.com/code-iai/iai_tracy.git
+    version: e534c8e1323ec260fd1f54604f1241a3c7faa7f2
+  ros2_robotiq_gripper:              # branch iai_dualarm
+    type: git
+    url: https://github.com/code-iai/ros2_robotiq_gripper.git
+    version: 9c6a9cefe50109bf920e5e56ddd731554e329e59
+  Universal_Robots_ROS2_Description: # branch jazzy
+    type: git
+    url: https://github.com/UniversalRobots/Universal_Robots_ROS2_Description.git
+    version: 3852128295499b52f38f82171f5ff3f21ecdfa22
+  stretch_ros2:                      # branch joint_velocity_interface
+    type: git
+    url: https://github.com/code-iai/stretch_ros2.git
+    version: 93538904d52486082c1b673de8861ba5784f846c
+  realsense-ros:                     # branch ros2-master
+    type: git
+    url: https://github.com/realsenseai/realsense-ros.git
+    version: 960306819f45006ca3f903aa046bed32c509679a
+  iai_tiago_description:             # branch ros2-main
+    type: git
+    url: https://github.com/code-iai/iai_tiago_description.git
+    version: 2df060b08300127f401a93936711dd1d3d078907
+  garmi_description:                 # branch main
+    type: git
+    url: https://github.com/geriatronics/garmi_description.git
+    version: e6855fcd6562f72859d10d255d0c60b0e443e975
+  pmb2_robot:                        # branch humble-devel
+    type: git
+    url: https://github.com/pal-robotics/pmb2_robot.git
+    version: e6584136f15356b8f4944c25d70fb8689e3355af
+  pal_gripper:                       # branch humble-devel
+    type: git
+    url: https://github.com/pal-robotics/pal_gripper.git
+    version: b6352e3ee7e509bde9aaf2f9cbd861529ae8498a
+  robokudo_msgs:                     # branch ros2_jazzy
+    type: git
+    url: https://gitlab.informatik.uni-bremen.de/robokudo/robokudo_msgs.git
+    version: e4775967cea5a118b0d8a8c37f6d62fd26c20c4c
+  cram_ros2_packages:                # branch main
+    type: git
+    url: https://github.com/cram2/cram_ros2_packages.git
+    version: 1a2b5d5606e8b181f317e64442e09a498f17a1e3
+  iai_weiss_wpg_300-120-gripper:     # branch main
+    type: git
+    url: https://github.com/code-iai/iai_weiss_wpg_300-120-gripper.git
+    version: c217c137d66e083525c669570b74bfcc5268ea98
+  aws_robomaker_small_warehouse_world: # branch ros2
+    type: git
+    url: https://github.com/aws-robotics/aws-robomaker-small-warehouse-world.git
+    version: ee0af733315e78432408c3cd98d378ecee5f767c

@@ -36,8 +36,10 @@ RUN python3 -m venv --system-site-packages /home/rpp/cram/venv \
     && source /home/rpp/cram/venv/bin/activate \
     && cd cram && uv sync --extra dev --active
 
-# ROS workspace the project needs (PR2 description, maps, ...), built by its own script
-RUN cd cram && sudo -E OVERLAY_WS=/home/rpp/cram/cram_ws bash scripts/setup_ros_workspace.sh \
+# ROS workspace the project needs (PR2 description, maps, ...): CoraPlex's own script, with
+# every repository at the commit given in scripts/cram_ws.repos
+COPY --chown=rpp:rpp scripts/setup_cram_ws.py scripts/cram_ws.repos /home/rpp/cram/ros_ws/scripts/
+RUN sudo -E OVERLAY_WS=/home/rpp/cram/cram_ws python3 /home/rpp/cram/ros_ws/scripts/setup_cram_ws.py /home/rpp/cram/cram \
     && sudo chown -R rpp:rpp /home/rpp/cram/cram_ws
 
 # The tutorial package
