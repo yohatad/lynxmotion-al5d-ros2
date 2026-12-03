@@ -5,7 +5,7 @@
 #   entrypoint.sh <command>   anything else is executed as given
 set -e
 source /opt/ros/jazzy/setup.bash
-source /home/rpp/workspace/install/setup.bash
+source /home/rpp/cram/ros_ws/install/setup.bash
 
 case "$1" in
   test)

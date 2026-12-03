@@ -1,6 +1,12 @@
 build/
 install/
 log/
+# the Create 2 driver: cloned by the native installer and by the Dockerfile
+src/third_party/
+*.egg-info/
+# coursework solutions, kept out of the public repo
+src/assignment1/
+src/assignment2/
 .dev/
 __pycache__/
 *.pyc

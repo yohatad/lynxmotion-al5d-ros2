@@ -15,7 +15,8 @@ ARG CRAM_REF=c33fca027ea08abc51ac6e8bf4e5d09385758e97   # release 26.11.0
 ARG DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 USER rpp
-WORKDIR /home/rpp
+# same layout as a native install: ~/cram holds cram/ (CoraPlex), cram_ws/, ros_ws/ and venv/
+WORKDIR /home/rpp/cram
 
 RUN sudo apt-get update \
     && sudo apt-get install -y --no-install-recommends python3-venv graphviz graphviz-dev libgraphviz-dev curl \
@@ -31,17 +32,18 @@ RUN git init cram && cd cram \
 # sourced ROS installation, hence --system-site-packages.
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH=/home/rpp/.local/bin:${PATH}
-RUN python3 -m venv --system-site-packages /home/rpp/cram-env \
-    && source /home/rpp/cram-env/bin/activate \
+RUN python3 -m venv --system-site-packages /home/rpp/cram/venv \
+    && source /home/rpp/cram/venv/bin/activate \
     && cd cram && uv sync --extra dev --active
 
 # ROS workspace the project needs (PR2 description, maps, ...), built by its own script
-RUN cd cram && sudo -E OVERLAY_WS=/home/rpp/ros2_ws bash scripts/setup_ros_workspace.sh \
-    && sudo chown -R rpp:rpp /home/rpp/ros2_ws
+RUN cd cram && sudo -E OVERLAY_WS=/home/rpp/cram/cram_ws bash scripts/setup_ros_workspace.sh \
+    && sudo chown -R rpp:rpp /home/rpp/cram/cram_ws
 
 # The tutorial package
-COPY --chown=rpp:rpp src/coro_examples/module11 /home/rpp/module11
-RUN source /home/rpp/cram-env/bin/activate && uv pip install -e /home/rpp/module11
+COPY --chown=rpp:rpp src/coro_examples/module11 /home/rpp/cram/ros_ws/src/coro_examples/module11
+RUN source /home/rpp/cram/venv/bin/activate \
+    && uv pip install -e /home/rpp/cram/ros_ws/src/coro_examples/module11
 
 COPY --chown=rpp:rpp scripts/entrypoint_cram.sh /home/rpp/entrypoint_cram.sh
 RUN chmod +x /home/rpp/entrypoint_cram.sh

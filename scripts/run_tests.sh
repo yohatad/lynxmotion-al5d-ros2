@@ -5,7 +5,7 @@
 #   run_tests.sh --no-sim              skip the tests that start Gazebo
 #   run_tests.sh module3 module5       only these packages
 #
-WORKSPACE="${WORKSPACE:-/home/rpp/workspace}"
+WORKSPACE="${WORKSPACE:-$HOME/cram/ros_ws}"
 cd "$WORKSPACE"
 source /opt/ros/jazzy/setup.bash
 

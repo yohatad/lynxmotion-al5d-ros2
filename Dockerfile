@@ -34,7 +34,9 @@ RUN (userdel -r ubuntu 2>/dev/null || true) \
 
 USER rpp
 ENV HOME=/home/rpp
-WORKDIR /home/rpp/workspace
+# everything lives under ~/cram, as in a native install; ros_ws is the course workspace
+RUN mkdir -p /home/rpp/cram/ros_ws
+WORKDIR /home/rpp/cram/ros_ws
 
 # --- dependency resolution first, so source edits do not invalidate the slow layers --------------
 RUN mkdir -p src/third_party && cd src/third_party \
@@ -47,6 +49,7 @@ COPY --chown=rpp:rpp src/coro_examples/module2/package.xml src/coro_examples/mod
 COPY --chown=rpp:rpp src/coro_examples/module3/package.xml src/coro_examples/module3/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module4/package.xml src/coro_examples/module4/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/module5/package.xml
+COPY --chown=rpp:rpp src/cram_my_beginner_tutorial/package.xml src/cram_my_beginner_tutorial/package.xml
 
 RUN sudo apt-get update \
     && rosdep update \
@@ -62,7 +65,7 @@ RUN source /opt/ros/jazzy/setup.bash \
 COPY --chown=rpp:rpp scripts/entrypoint.sh /home/rpp/entrypoint.sh
 COPY --chown=rpp:rpp scripts/run_tests.sh /home/rpp/run_tests.sh
 RUN chmod +x /home/rpp/entrypoint.sh /home/rpp/run_tests.sh \
-    && echo "source /home/rpp/workspace/install/setup.bash" >> /home/rpp/.bashrc
+    && echo "source /home/rpp/cram/ros_ws/install/setup.bash" >> /home/rpp/.bashrc
 
 ENV QT_QPA_PLATFORM=xcb
 ENTRYPOINT ["/home/rpp/entrypoint.sh"]

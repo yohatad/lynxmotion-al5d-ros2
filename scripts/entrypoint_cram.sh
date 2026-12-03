@@ -6,14 +6,14 @@
 #   entrypoint_cram.sh <command>   anything else is executed as given
 set -e
 source /opt/ros/jazzy/setup.bash
-source /home/rpp/ros2_ws/install/setup.bash
-source /home/rpp/workspace/install/setup.bash
-source /home/rpp/cram-env/bin/activate
+source /home/rpp/cram/cram_ws/install/setup.bash
+source /home/rpp/cram/ros_ws/install/setup.bash
+source /home/rpp/cram/venv/bin/activate
 
 case "$1" in
   test)
     shift
-    cd /home/rpp/module11
+    cd /home/rpp/cram/ros_ws/src/coro_examples/module11
     exec python -m pytest tests -v "$@"
     ;;
   tutorial)
