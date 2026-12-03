@@ -70,7 +70,8 @@ On Linux use `DISPLAY=$DISPLAY` and mount `/tmp/.X11-unix`. All simulation tests
 ## Physical robots and cameras
 
 * Create 2: `ros2 launch create_bringup create_2.launch` (publishes `odom`, listens on `cmd_vel`;
-  module 3 `goToPoseCreate` uses exactly these). The user `rpp` is in the `dialout` group.
+  module 3 `goToPoseCreate` uses exactly these). The user `rpp` is in the `dialout` group. Without
+  a robot attached, the driver starts and keeps retrying `/dev/ttyUSB0`.
 * AL5D: `echo "#0P1610S250" > /dev/ttyUSB0` moves joint 0, as in the course instructions.
 * Linux hosts: pass the devices with `--device /dev/ttyUSB0` / `--device /dev/video0`.
 * Windows hosts: Docker Desktop cannot see USB devices. Use `usbipd-win`
