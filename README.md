@@ -13,6 +13,9 @@ one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
 | `module4` | AL5D inverse kinematics, robot programming and pick-and-place |
 | `module5` | OpenCV vision examples, camera calibration, simulator camera |
 | `module11` | Python tutorial on CoraPlex (successor of CRAM) controlling the AL5D; replaces the Lisp tutorial; optional image |
+| `module11_pycram` | the Lisp CRAM tutorial of the AL5D with PyCRAM, file by file: designators, process modules, plans, failure handling; native, or the optional `pycram` image |
+| `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
+| `pr2_pick_place_pycram` | the PR2 bottle exercises of the CRAM pick-and-place tutorial with PyCRAM; native, or the optional `pycram` image |
 | `third_party/create_robot` | the Create 2 driver (cloned by the Dockerfile, `humble` branch, builds on Jazzy) |
 
 ## Quick start
@@ -59,6 +62,47 @@ Joint states are on `/lynxmotion_al5d/joint_states`, the overhead camera on
 without editing the installed ones, point `CORO_DATA_DIR_MODULE4` at a directory that holds
 `pickAndPlaceInput.txt` and the configuration it names.
 
+## PyCRAM tutorials
+
+The three `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), installed next to
+the course workspace on Ubuntu 24.04 with ROS 2 Jazzy, with the CoraPlex ROS workspace
+`~/cram/cram_ws` built (it holds the PR2 and apartment meshes):
+
+```bash
+sudo apt install ros-jazzy-turtlesim ros-jazzy-turtlebot3-description
+mkdir -p ~/cram/pycram_ws/src && cd ~/cram/pycram_ws/src
+git clone https://github.com/cram2/pycram.git && git -C pycram checkout 6fc453c5
+source /opt/ros/jazzy/setup.bash && source ~/cram/cram_ws/install/setup.bash
+cd ~/cram/pycram_ws && colcon build --symlink-install       # PyCRAM as a ROS package
+python3 -m venv --system-site-packages ~/cram/pycram_venv
+# PyCRAM's requirements are not pinned: resolve them as they were on the commit's date
+uv pip install --python ~/cram/pycram_venv/bin/python --exclude-newer 2025-11-05T00:00:00Z \
+  -r src/pycram/requirements.txt -e src/pycram pytest
+uv pip install --python ~/cram/pycram_venv/bin/python --no-deps \
+  -e ~/cram/ros_ws/src/coro_examples/module11_pycram \
+  -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram -e ~/cram/ros_ws/src/pr2_pick_place_pycram
+```
+
+In a new shell (after the course workspace is sourced):
+
+```bash
+source ~/cram/pycram_ws/install/setup.bash && source ~/cram/pycram_venv/bin/activate
+module11-pycram pick-and-place --gui        # the AL5D in PyBullet's window
+turtle-tutorial-pycram square 2             # with ros2 run turtlesim turtlesim_node running
+pr2-pick-place-pycram 1                     # PR2 bottle exercise 1
+```
+
+Each package's README explains its code and has exercises; `python -m pytest` in a package
+directory runs its tests.
+
+The same in Docker, in an optional image (built on the course image, so build `rpp` first):
+
+```bash
+docker compose --profile pycram build pycram
+docker compose --profile pycram run --rm pycram test        # the three packages' tests
+docker compose --profile pycram run --rm pycram module11-pycram pick-and-place
+```
+
 ## Graphical programs on Windows
 
 The Gazebo GUI, RViz and the OpenCV windows need an X server. Install VcXsrv, start XLaunch
@@ -96,6 +140,8 @@ Same through `docker compose run --rm test`.
 
 * Physical robot access from Docker on Windows is untested (see above).
 * `module11` is a rewrite, not a port: the Lisp CRAM it was written for is archived. It is now a Python tutorial on CoraPlex (see `src/coro_examples/module11/README.md`), in its own optional image (`docker compose --profile cram ...`), because CoraPlex adds several GB of dependencies.
+* The `pycram` image (`docker/Dockerfile.pycram`) has not been built yet; the PyCRAM tutorials are
+  tested on a native install only.
 * `robotCameraModelDataSimulator` of module 5 was already disabled in the original build and is not shipped.
 
 ## GPU rendering (NVIDIA, optional)

@@ -41,6 +41,19 @@ services:
     tty: true
     profiles: ["cram"]
 
+  pycram:
+    # The PyCRAM tutorials: the course image plus PyCRAM. Build "rpp" first, then:
+    #   docker compose --profile pycram build pycram
+    #   docker compose --profile pycram run --rm pycram test
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.pycram
+    image: rpp-jazzy-pycram
+    shm_size: 1gb
+    stdin_open: true
+    tty: true
+    profiles: ["pycram"]
+
   rpp-gpu:
     # Same as "rpp" but renders on an NVIDIA GPU (UNTESTED: no NVIDIA GPU was available).
     # Needs the NVIDIA driver, and on Linux hosts the NVIDIA Container Toolkit.

@@ -1,0 +1,64 @@
+# Optional image for the PyCRAM tutorials: the course image plus PyCRAM.
+#
+#   docker compose build rpp              # the course image first
+#   docker compose --profile pycram build pycram
+#   docker compose --profile pycram run --rm pycram test           # the three tutorials' tests
+#   docker compose --profile pycram run --rm pycram module11-pycram pick-and-place
+#
+# Same layout as a native install: ~/cram holds cram_ws/ (the meshes of the PR2 and the
+# apartment), pycram_ws/ (PyCRAM as a ROS package), pycram_venv/ and ros_ws/ (the course).
+ARG BASE=rpp-jazzy
+FROM ${BASE}
+
+ARG PYCRAM_REF=6fc453c56a00734c1d72067f345560091310ec29   # 2025-11-04
+# PyCRAM's requirements are not pinned: resolve them as they were on the commit's date
+ARG PYCRAM_DATE=2025-11-05T00:00:00Z
+ARG DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-c"]
+USER rpp
+WORKDIR /home/rpp/cram
+
+RUN sudo apt-get update \
+    && sudo apt-get install -y --no-install-recommends python3-venv python3-vcstool curl \
+       ros-jazzy-turtlesim ros-jazzy-turtlebot3-description \
+    && sudo rm -rf /var/lib/apt/lists/*
+
+# Meshes of PyCRAM's PR2 and apartment: iai_pr2 and iai_maps at the commits of cram_ws.repos
+COPY --chown=rpp:rpp scripts/cram_ws.repos /home/rpp/cram/ros_ws/scripts/cram_ws.repos
+RUN mkdir -p cram_ws/src \
+    && python3 -c "import sys, yaml; r = yaml.safe_load(open('ros_ws/scripts/cram_ws.repos'))['repositories']; yaml.safe_dump({'repositories': {k: r[k] for k in ('iai_maps', 'iai_pr2')}}, sys.stdout)" \
+       | vcs import cram_ws/src \
+    && sudo apt-get update \
+    && rosdep install --from-paths cram_ws/src --ignore-src -r -y \
+    && sudo rm -rf /var/lib/apt/lists/* \
+    && source /opt/ros/jazzy/setup.bash \
+    && cd cram_ws && colcon build --merge-install \
+       --packages-up-to iai_pr2_description iai_apartment iai_kitchen
+
+# PyCRAM at a fixed commit, built as a ROS package (it finds its robots and worlds through
+# the ament index)
+RUN mkdir -p pycram_ws/src \
+    && git -C pycram_ws/src clone --filter=blob:none https://github.com/cram2/pycram.git pycram \
+    && git -C pycram_ws/src/pycram -c advice.detachedHead=false checkout "${PYCRAM_REF}" \
+    && source /opt/ros/jazzy/setup.bash && source cram_ws/install/setup.bash \
+    && cd pycram_ws && colcon build --symlink-install
+
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH=/home/rpp/.local/bin:${PATH}
+RUN python3 -m venv --system-site-packages pycram_venv \
+    && uv pip install --python pycram_venv/bin/python --exclude-newer "${PYCRAM_DATE}" \
+       -r pycram_ws/src/pycram/requirements.txt -e pycram_ws/src/pycram pytest
+
+# The tutorials
+COPY --chown=rpp:rpp src/coro_examples/module11_pycram /home/rpp/cram/ros_ws/src/coro_examples/module11_pycram
+COPY --chown=rpp:rpp src/cram_beginner_tutorial_pycram /home/rpp/cram/ros_ws/src/cram_beginner_tutorial_pycram
+COPY --chown=rpp:rpp src/pr2_pick_place_pycram /home/rpp/cram/ros_ws/src/pr2_pick_place_pycram
+RUN uv pip install --python pycram_venv/bin/python --no-deps \
+       -e ros_ws/src/coro_examples/module11_pycram \
+       -e ros_ws/src/cram_beginner_tutorial_pycram \
+       -e ros_ws/src/pr2_pick_place_pycram
+
+COPY --chown=rpp:rpp scripts/entrypoint_pycram.sh /home/rpp/entrypoint_pycram.sh
+RUN chmod +x /home/rpp/entrypoint_pycram.sh
+ENTRYPOINT ["/home/rpp/entrypoint_pycram.sh"]
+CMD ["bash"]
