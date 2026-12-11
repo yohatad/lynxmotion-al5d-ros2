@@ -158,24 +158,20 @@ Same through `docker compose run --rm test`.
 
 ## GPU rendering (NVIDIA, optional)
 
-The default service renders in software (`LIBGL_ALWAYS_SOFTWARE=1`), which is slow for Gazebo. The `rpp-gpu`
-service uses an NVIDIA GPU. On WSL 2 (Windows 11, NVIDIA RTX 4070 laptop GPU) the renderer was confirmed to be the
-NVIDIA GPU through D3D12 (`glxinfo`); the speed of the Gazebo GUI was not measured. The Linux host variant was written
-from the Docker documentation and **not tested**. Docker Desktop on Windows with VcXsrv cannot use the GPU for
-rendering; use WSL 2 (WSLg) or Linux.
+By default the processor draws everything, so Gazebo's window is slow. On WSL 2 (Windows 11, NVIDIA driver installed on
+Windows), put `scripts/with-gpu` in front of a program, or use the `rpp-gpu` service from the WSL terminal:
 
 ```bash
-# Linux host (NVIDIA driver + NVIDIA Container Toolkit)
-xhost +local:docker
-DISPLAY=$DISPLAY docker compose --profile gpu run --rm rpp-gpu
-# WSL 2 on Windows 11 (NVIDIA driver on Windows), run from the WSL terminal.
-# Mesa must be told to use the Windows GPU driver (confirmed to give "D3D12 (NVIDIA GeForce RTX 4070 Laptop GPU)"):
-export GALLIUM_DRIVER=d3d12 MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA
-docker compose --profile gpu run --rm rpp-gpu
-# inside: check the renderer, then start the simulation with its GUI
-glxinfo -B | grep -i renderer      # must not say llvmpipe
-ros2 launch lynxmotion_al5d_description sim.launch.py
+scripts/with-gpu glxinfo -B | grep "renderer string"       # must name the card, not llvmpipe
+scripts/with-gpu ros2 launch lynxmotion_al5d_description sim.launch.py
+docker compose --profile gpu run --rm rpp-gpu              # the same in Docker
 ```
+
+Do not set `GALLIUM_DRIVER=d3d12` on its own: Gazebo then crashes at about every third start with
+`glx: failed to create drisw screen`. `scripts/gz_wsl_gpu.rb`, which both of the above load, prevents it.
+
+On an Ubuntu computer, Gazebo uses the NVIDIA driver without further settings. The Docker service for it, `rpp-gpu-linux`
+(needs the NVIDIA Container Toolkit), is **not tested**. Docker Desktop on Windows with VcXsrv cannot use the card.
 
 ### More terminals in a running container
 `docker compose run` gives the container a generated name, so find it first:

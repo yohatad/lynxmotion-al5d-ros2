@@ -1,0 +1,19 @@
+#!/bin/bash
+# Run a program on the graphics card under WSL 2; without this, everything is drawn by the processor.
+#
+#   with-gpu ros2 launch lynxmotion_al5d_description sim.launch.py
+#
+# It needs a current graphics driver on Windows; nothing has to be installed in WSL.
+here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+[ $# -gt 0 ] || { sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1; }
+if [ -e /dev/dxg ]; then
+  export GALLIUM_DRIVER=d3d12                                                             # the card, through Windows
+  export MESA_D3D12_DEFAULT_ADAPTER_NAME=${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}       # if there are two cards
+  # Gazebo's window would crash at about every third start without this; see the file
+  export RUBYOPT="${RUBYOPT:+$RUBYOPT }-r$here/gz_wsl_gpu.rb"
+  if ! glxinfo -B 2>/dev/null | grep -q 'renderer string: D3D12'; then
+    echo "with-gpu: the graphics card is not available; update its driver on Windows. Drawing with the processor." >&2
+    unset GALLIUM_DRIVER MESA_D3D12_DEFAULT_ADAPTER_NAME
+  fi
+fi
+exec "$@"

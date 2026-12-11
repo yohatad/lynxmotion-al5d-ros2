@@ -55,29 +55,47 @@ services:
     profiles: ["pycram"]
 
   rpp-gpu:
-    # Same as "rpp" but renders on an NVIDIA GPU (UNTESTED: no NVIDIA GPU was available).
-    # Needs the NVIDIA driver, and on Linux hosts the NVIDIA Container Toolkit.
-    #   Linux host:   xhost +local:docker; DISPLAY=$DISPLAY docker compose --profile gpu run --rm rpp-gpu
-    #   WSL 2 (WSLg): docker compose --profile gpu run --rm rpp-gpu   (run from inside WSL)
+    # Same as "rpp", but draws with the graphics card, under WSL 2 (run it from the WSL terminal;
+    # tested with an NVIDIA RTX 4070):
+    #   docker compose --profile gpu run --rm rpp-gpu
+    # It needs the graphics driver on Windows; nothing has to be installed in WSL.
     extends:
       service: rpp
+    container_name: rpp-jazzy-gpu
     profiles: ["gpu"]
     environment:
       - DISPLAY=${DISPLAY:-:0}
       - WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
       - XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir
       - LIBGL_ALWAYS_SOFTWARE=0
-      - NVIDIA_DRIVER_CAPABILITIES=all
+      - GALLIUM_DRIVER=d3d12                                     # the card, through Windows
+      - MESA_D3D12_DEFAULT_ADAPTER_NAME=${MESA_D3D12_DEFAULT_ADAPTER_NAME:-NVIDIA}   # if there are two cards
+      - RUBYOPT=-r/usr/local/lib/gz_wsl_gpu.rb                   # see scripts/gz_wsl_gpu.rb
       - LD_LIBRARY_PATH=/usr/lib/wsl/lib
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
-      # WSL 2: export GALLIUM_DRIVER=d3d12 and MESA_D3D12_DEFAULT_ADAPTER_NAME=NVIDIA before
-      # running (passed through only when set; leave them unset on a Linux host)
-      - GALLIUM_DRIVER
-      - MESA_D3D12_DEFAULT_ADAPTER_NAME
+    devices:
+      - /dev/dxg
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /mnt/wslg:/mnt/wslg
-      - /usr/lib/wsl:/usr/lib/wsl
+      - /usr/lib/wsl:/usr/lib/wsl:ro
+      - ./scripts/gz_wsl_gpu.rb:/usr/local/lib/gz_wsl_gpu.rb:ro
+
+  rpp-gpu-linux:
+    # The same on an Ubuntu computer with an NVIDIA card (UNTESTED). Needs the NVIDIA driver and
+    # the NVIDIA Container Toolkit:
+    #   xhost +local:docker; docker compose --profile gpu-linux run --rm rpp-gpu-linux
+    extends:
+      service: rpp
+    container_name: rpp-jazzy-gpu-linux
+    profiles: ["gpu-linux"]
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - LIBGL_ALWAYS_SOFTWARE=0
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix
     deploy:
       resources:
         reservations:
