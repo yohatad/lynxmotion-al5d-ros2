@@ -43,14 +43,14 @@ RUN mkdir -p src/third_party && cd src/third_party \
     && git clone https://github.com/AutonomyLab/create_robot.git \
     && cd create_robot && git checkout "${CREATE_ROBOT_REF}"
 
-COPY --chown=rpp:rpp src/lynxmotion_al5d_description/package.xml src/lynxmotion_al5d_description/package.xml
+COPY --chown=rpp:rpp src/al5d/lynxmotion_al5d_description/package.xml src/al5d/lynxmotion_al5d_description/package.xml
 COPY --chown=rpp:rpp src/coro_examples/coro_common/package.xml src/coro_examples/coro_common/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module2/package.xml src/coro_examples/module2/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module3/package.xml src/coro_examples/module3/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module4/package.xml src/coro_examples/module4/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/module5/package.xml
-COPY --chown=rpp:rpp src/al5d_moveit_tools/package.xml src/al5d_moveit_tools/package.xml
-COPY --chown=rpp:rpp src/al5d_pltw_moveit_config/package.xml src/al5d_pltw_moveit_config/package.xml
+COPY --chown=rpp:rpp src/al5d/al5d_moveit_tools/package.xml src/al5d/al5d_moveit_tools/package.xml
+COPY --chown=rpp:rpp src/al5d/al5d_pltw_moveit_config/package.xml src/al5d/al5d_pltw_moveit_config/package.xml
 
 RUN sudo apt-get update \
     && rosdep update \

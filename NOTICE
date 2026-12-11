@@ -5,15 +5,15 @@ The ROS 1 course code of the cognitive-robotics-course organisation on GitHub, b
 and Vinny Adjibi. Those repositories have no LICENSE file; the licence of each package is the
 one its package.xml declares there.
 
-  this repository                    ported from                                    declared
-  ---------------------------------  ---------------------------------------------  ---------
-  src/lynxmotion_al5d_description    lynxmotion_al5d_description                    BSD
-  src/coro_examples/module2          coro_examples/module2                          BSD
-  src/coro_examples/module3          coro_examples/module3                          BSD
-  src/coro_examples/module4          coro_examples/module4                          MIT
-  src/coro_examples/module5          coro_examples/module5                          none (TODO)
-  src/coro_examples/module11         coro_examples/module11/cram_lynxmotion_al5d_   BSD
-                                     tutorials
+  this repository                        ported from                                    declared
+  -------------------------------------  ---------------------------------------------  ---------
+  src/al5d/lynxmotion_al5d_description   lynxmotion_al5d_description                    BSD
+  src/coro_examples/module2              coro_examples/module2                          BSD
+  src/coro_examples/module3              coro_examples/module3                          BSD
+  src/coro_examples/module4              coro_examples/module4                          MIT
+  src/coro_examples/module5              coro_examples/module5                          none (TODO)
+  src/coro_examples/module11             coro_examples/module11/cram_lynxmotion_al5d_   BSD
+                                         tutorials
 
   https://github.com/cognitive-robotics-course/lynxmotion_al5d_description
   https://github.com/cognitive-robotics-course/coro_examples
@@ -23,6 +23,6 @@ been confirmed by its author.
 
 The CRAM tutorials (Common Lisp), Copyright (c) 2009 - 2021, CRAM team, BSD-3-Clause:
 
-  src/cram_beginner_tutorial_pycram          cram_tutorials/cram_beginner_tutorial
+  src/cram_tutorials/cram_beginner_tutorial_pycram cram_tutorials/cram_beginner_tutorial
 
   https://github.com/cram2/cram

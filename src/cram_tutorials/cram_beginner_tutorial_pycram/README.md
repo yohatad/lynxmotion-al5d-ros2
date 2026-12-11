@@ -12,7 +12,7 @@ PyCRAM's TurtleBot in the world model, at the same coordinates. The plans are th
 As for module 11 with PyCRAM (`coro_examples/module11_pycram/README.md`), then once:
 
 ```bash
-uv pip install -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram
+uv pip install -e ~/cram/ros_ws/src/cram_tutorials/cram_beginner_tutorial_pycram
 ```
 
 The TurtleBot's meshes come from `ros-jazzy-turtlebot3-description` (apt).
@@ -85,7 +85,7 @@ with simulated_robot:
 ## Tests
 
 ```bash
-cd ~/cram/ros_ws/src/cram_beginner_tutorial_pycram && python -m pytest
+cd ~/cram/ros_ws/src/cram_tutorials/cram_beginner_tutorial_pycram && python -m pytest
 ```
 
 7 tests in about 10 seconds: the designators and plans in the world model, and moving, the pen
