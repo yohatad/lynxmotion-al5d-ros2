@@ -14,6 +14,7 @@ Lisp                                                       Python
 =========================================================  =================================
 """
 
+import atexit
 import math
 from threading import Lock
 
@@ -139,6 +140,16 @@ class TurtleManager(DefaultManager):
         return self._choose(TurtlesimPenControl, TurtlesimPenControlReal, self._pen_control_lock)
 
 
+def _stop_ros():
+    """End PyCRAM's ROS thread and wait for it: Python aborts if it still runs at exit."""
+    import threading
+    import rclpy
+    rclpy.try_shutdown()
+    for thread in threading.enumerate():
+        if thread.daemon and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+
+
 def make_world(gui=False):
     """World model with PyCRAM's TurtleBot where turtlesim starts its turtle; ``(world, robot)``."""
     from pycram.datastructures.enums import WorldMode
@@ -147,6 +158,7 @@ def make_world(gui=False):
     from pycram.worlds.bullet_world import BulletWorld
     from pycrap.ontologies import Robot
 
+    atexit.register(_stop_ros)
     world = BulletWorld(WorldMode.GUI if gui else WorldMode.DIRECT)
     try:
         robot = Object(ROBOT_NAME, Robot, 'turtlebot.urdf',
