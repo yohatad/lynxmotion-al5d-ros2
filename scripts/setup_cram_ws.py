@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Set up the ROS workspace CoraPlex needs, with every repository at the commit of cram_ws.repos.
+"""Get the ROS packages CoraPlex needs, with every repository at the commit of cram_ws.repos.
 
 This runs CoraPlex's own workspace script (.github/docker/setup_workspace.py of the CoraPlex
-checkout): its apt packages, its list of repositories, the subdirectories it removes, its patches
-and its colcon build. Three things differ: each repository is checked out at the commit given in
-cram_ws.repos, not at the head of its branch; ~/.bashrc is left alone (the installer and the
-Docker entrypoint source the workspace); and git's global configuration is left alone (CoraPlex
-adds ``safe.directory = *``, which turns off git's ownership check for every repository).
+checkout): its apt packages, its list of repositories, the subdirectories it removes and its
+patches. Four things differ: each repository is checked out at the commit given in cram_ws.repos,
+not at the head of its branch; the repositories go into src/third_party of the course workspace,
+which the caller builds afterwards (CoraPlex would build it with --merge-install); ~/.bashrc is
+left alone (the installer and the Docker entrypoint source the workspace); and git's global
+configuration is left alone (CoraPlex adds ``safe.directory = *``, which turns off git's ownership
+check for every repository).
 
-    sudo -E OVERLAY_WS=$HOME/cram/cram_ws python3 scripts/setup_cram_ws.py $HOME/cram/cram
+    sudo -E OVERLAY_WS=$HOME/cram/ros_ws python3 scripts/setup_cram_ws.py $HOME/cram/cram
 """
 
 import os
@@ -68,10 +70,13 @@ def main():
     def initialize_directories(self):
         # without "git config --global --add safe.directory *": run through sudo, git accepts the
         # repositories of the user who called sudo, and those root clones itself
-        os.makedirs(self.src_path, exist_ok=True)
+        third_party = os.path.join(self.src_path, "third_party")
+        os.makedirs(third_party, exist_ok=True)
+        self.git_manager.workspace_src_path = third_party
 
     coraplex.GitManager.setup_repository = setup_repository
     coraplex.WorkspaceManager.initialize_directories = initialize_directories
+    coraplex.WorkspaceManager.build_workspace = lambda self: None
     coraplex.WorkspaceManager.update_bashrc = lambda self: None
     coraplex.main()
 

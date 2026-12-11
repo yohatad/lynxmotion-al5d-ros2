@@ -1,9 +1,10 @@
-# The repositories of the ROS workspace CoraPlex needs (~/cram/cram_ws), each at a fixed commit.
+# The repositories of the ROS packages CoraPlex needs (in src/third_party), each at a fixed commit.
 #
 # CoraPlex 26.11.0 (c33fca0) lists these repositories by branch, so its own setup script installs
 # whatever the branches hold on the day it runs. The commits below are those of CoraPlex's CI
 # image of 2026-11-24, the last image its tests passed on before the release. Read by
-# scripts/setup_cram_ws.py; `vcs import src < cram_ws.repos` gives the same checkouts.
+# scripts/setup_cram_ws.py; `vcs import src/third_party < scripts/cram_ws.repos` gives the same
+# checkouts.
 #
 # When CRAM_REF changes, take the commits from the CI image of the new release.
 repositories:

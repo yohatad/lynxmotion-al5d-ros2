@@ -7,7 +7,7 @@
 #
 # CoraPlex lives in the cognitive_robot_abstract_machine monorepo (Python 3.12, ROS 2 Jazzy). It is
 # kept out of the main image because it is large: several GB of Python packages and the ROS
-# workspace (PR2 descriptions, maps) that its tests and URDF loading need.
+# packages (PR2 descriptions, maps) that its tests and URDF loading need.
 ARG BASE=rpp-jazzy
 FROM ${BASE}
 
@@ -15,7 +15,7 @@ ARG CRAM_REF=c33fca027ea08abc51ac6e8bf4e5d09385758e97   # release 26.11.0
 ARG DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-c"]
 USER rpp
-# same layout as a native install: ~/cram holds cram/ (CoraPlex), cram_ws/, ros_ws/ and venv/
+# same layout as a native install: ~/cram holds cram/ (CoraPlex), ros_ws/ and venv/
 WORKDIR /home/rpp/cram
 
 RUN sudo apt-get update \
@@ -36,11 +36,14 @@ RUN python3 -m venv --system-site-packages /home/rpp/cram/venv \
     && source /home/rpp/cram/venv/bin/activate \
     && cd cram && uv sync --extra dev --active
 
-# ROS workspace the project needs (PR2 description, maps, ...): CoraPlex's own script, with
-# every repository at the commit given in scripts/cram_ws.repos
+# ROS packages the project needs (PR2 description, maps, ...), in ros_ws/src/third_party:
+# CoraPlex's own script, with every repository at the commit given in scripts/cram_ws.repos
 COPY --chown=rpp:rpp scripts/setup_cram_ws.py scripts/cram_ws.repos /home/rpp/cram/ros_ws/scripts/
-RUN sudo -E OVERLAY_WS=/home/rpp/cram/cram_ws python3 /home/rpp/cram/ros_ws/scripts/setup_cram_ws.py /home/rpp/cram/cram \
-    && sudo chown -R rpp:rpp /home/rpp/cram/cram_ws
+RUN sudo -E OVERLAY_WS=/home/rpp/cram/ros_ws python3 /home/rpp/cram/ros_ws/scripts/setup_cram_ws.py /home/rpp/cram/cram \
+    && sudo chown -R rpp:rpp /home/rpp/cram/ros_ws/src/third_party \
+    && source /opt/ros/jazzy/setup.bash && cd /home/rpp/cram/ros_ws \
+    && colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release \
+       --packages-select $(colcon list --names-only --base-paths src/third_party)
 
 # The tutorial package
 COPY --chown=rpp:rpp src/coro_examples/module11 /home/rpp/cram/ros_ws/src/coro_examples/module11

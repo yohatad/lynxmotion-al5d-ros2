@@ -24,12 +24,15 @@ if [ ${#packages[@]} -gt 0 ]; then
   select=(--packages-select "${packages[@]}")
 fi
 
+# the packages of other projects are built but not tested
+third_party=$(colcon list --names-only --base-paths src/third_party)
+
 colcon build "${select[@]}" --symlink-install --event-handlers console_cohesion- \
   --cmake-args -DBUILD_TESTING=ON -DAL5D_ENABLE_SIM_TESTS=$sim -DMODULE4_ENABLE_SIM_TESTS=$sim || exit 1
 source install/setup.bash
 
 # One package at a time, so that the simulations of different packages never overlap.
-colcon test "${select[@]}" --packages-skip-regex "^create_" --executor sequential --event-handlers console_cohesion- \
+colcon test "${select[@]}" --packages-skip $third_party --executor sequential --event-handlers console_cohesion- \
   --return-code-on-test-failure
 status=$?
 

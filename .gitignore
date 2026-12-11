@@ -1,7 +1,8 @@
 build/
 install/
 log/
-# the Create 2 driver: cloned by the native installer and by the Dockerfile
+# packages of other projects, cloned by the native installer and the Dockerfiles: the Create 2
+# driver, the robots and maps CoraPlex needs, PyCRAM
 src/third_party/
 *.egg-info/
 # coursework solutions, kept out of the public repo

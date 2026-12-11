@@ -6,9 +6,7 @@
 #                                    module11-pycram pick-and-place, turtle-tutorial-pycram square 2 --sim
 set -e
 source /opt/ros/jazzy/setup.bash
-source /home/rpp/cram/cram_ws/install/setup.bash
 source /home/rpp/cram/ros_ws/install/setup.bash
-source /home/rpp/cram/pycram_ws/install/setup.bash
 source /home/rpp/cram/pycram_venv/bin/activate
 
 case "$1" in

@@ -6,7 +6,6 @@
 #   entrypoint_cram.sh <command>   anything else is executed as given
 set -e
 source /opt/ros/jazzy/setup.bash
-source /home/rpp/cram/cram_ws/install/setup.bash
 source /home/rpp/cram/ros_ws/install/setup.bash
 source /home/rpp/cram/venv/bin/activate
 

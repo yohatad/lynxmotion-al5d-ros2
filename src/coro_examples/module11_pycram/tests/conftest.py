@@ -1,6 +1,6 @@
 """Test fixtures: one headless world model for the whole session, cleaned before every test.
 
-The tests need PyCRAM (``~/cram/pycram_ws`` and ``~/cram/pycram_venv``) and the course
+The tests need PyCRAM (``src/third_party/pycram`` and ``~/cram/pycram_venv``) and the course
 workspace (for the AL5D model); only ``test_kinematics.py`` runs without them.
 """
 

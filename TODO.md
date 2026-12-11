@@ -29,5 +29,5 @@ with `ros2 launch lynxmotion_al5d_description sim.launch.py headless:=true` runn
 ## Docker images not built yet
 
 - [ ] `pycram` (`docker/Dockerfile.pycram`): build it and run `docker compose --profile pycram run --rm pycram test`.
-- [ ] `cram` with the pinned ROS workspace (`docker/Dockerfile.cram` now runs `scripts/setup_cram_ws.py`):
+- [ ] `cram` with the pinned ROS packages (`docker/Dockerfile.cram` now runs `scripts/setup_cram_ws.py`):
       build it and run `docker compose --profile cram run --rm cram test`.
