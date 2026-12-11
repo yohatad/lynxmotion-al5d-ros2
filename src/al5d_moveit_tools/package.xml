@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>al5d_moveit_tools</name>
+  <version>0.1.0</version>
+  <description>Tools for the AL5D-PLTW MoveIt config: the Setup Assistant's collision-matrix
+    sampling without its GUI, gripper/joint sweeps and contact checks (collision_tool), the
+    Gazebo finger relay (gz_finger_relay), and the planning request adapter
+    al5d_moveit_tools/ClampStartStateBounds.</description>
+  <maintainer email="yohatad123@gmail.com">yoha</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>moveit_core</depend>
+  <depend>pluginlib</depend>
+  <depend>moveit_setup_framework</depend>
+  <depend>moveit_setup_srdf_plugins</depend>
+  <depend>urdf</depend>
+  <depend>srdfdom</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

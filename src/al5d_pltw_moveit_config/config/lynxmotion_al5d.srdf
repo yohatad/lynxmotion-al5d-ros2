@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Semantic description of the Lynxmotion AL5D-PLTW (lynxmotion_al5d_pltw.xacro, use_sim:=false).
+     Hand-written; the disable_collisions list was produced with the MoveIt Setup Assistant's own
+     sampler (moveit_setup_srdf_plugins::computeDefaultCollisions, 100000 random states,
+     "always" threshold 95 %), run headless by al5d_moveit_tools/collision_tool.
+     Re-sampled 2026-12-08 with the light_v2 meshes: same 28 pairs, same result. -->
+<robot name="lynxmotion_al5d">
+    <!-- The URDF root is already the fixed frame "world" (world_to_robot is a fixed joint), so no virtual joint. -->
+
+    <!-- Arm: base rotate, shoulder, elbow, wrist pitch, wrist rotate (5 DOF). Tip = gripper link
+         (its origin is on the wrist-rotate axis, 30.1 mm past the wrist pitch axis since light_v2). -->
+    <group name="arm">
+        <chain base_link="base_link" tip_link="gripper"/>
+    </group>
+    <!-- Gripper: "Gripper" is the only active joint (pad-to-pad opening, 0.007 m = closed, 0.03175 m = open).
+         The finger joints mimic it: finger = 0.015875 - 0.5 * Gripper. -->
+    <group name="gripper">
+        <joint name="Gripper"/>
+        <joint name="left_finger_joint"/>
+        <joint name="right_finger_joint"/>
+    </group>
+
+    <group_state name="home" group="arm">
+        <joint name="Joint1" value="0"/>
+        <joint name="Joint2" value="0"/>
+        <joint name="Joint3" value="0"/>
+        <joint name="Joint4" value="0"/>
+        <joint name="Joint5" value="0"/>
+    </group_state>
+    <!-- Start pose of the ros2_control hardware (initial_value in the xacro): upper arm up, forearm level. -->
+    <group_state name="ready" group="arm">
+        <joint name="Joint1" value="0"/>
+        <joint name="Joint2" value="1.57"/>
+        <joint name="Joint3" value="-1.57"/>
+        <joint name="Joint4" value="0"/>
+        <joint name="Joint5" value="0"/>
+    </group_state>
+    <group_state name="open" group="gripper">
+        <joint name="Gripper" value="0.03175"/>
+    </group_state>
+    <!-- Closed = the URDF lower limit, the CAD stop: pads 7 mm apart, each finger 12.375 mm in. -->
+    <group_state name="closed" group="gripper">
+        <joint name="Gripper" value="0.007"/>
+    </group_state>
+
+    <end_effector name="hand" parent_link="gripper" group="gripper" parent_group="arm"/>
+
+    <!-- Self-collision matrix: 28 link pairs with geometry: 17 disabled (7 Adjacent, 10 Never), 11 checked. -->
+    <disable_collisions link1="base_link" link2="turntable" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="upper_arm" reason="Never"/>
+    <disable_collisions link1="forearm" link2="gripper" reason="Never"/>
+    <disable_collisions link1="forearm" link2="left_finger" reason="Never"/>
+    <disable_collisions link1="forearm" link2="right_finger" reason="Never"/>
+    <disable_collisions link1="forearm" link2="upper_arm" reason="Adjacent"/>
+    <disable_collisions link1="forearm" link2="wrist_rotate" reason="Adjacent"/>
+    <disable_collisions link1="gripper" link2="left_finger" reason="Adjacent"/>
+    <disable_collisions link1="gripper" link2="right_finger" reason="Adjacent"/>
+    <disable_collisions link1="gripper" link2="wrist_rotate" reason="Adjacent"/>
+    <disable_collisions link1="left_finger" link2="right_finger" reason="Never"/>
+    <disable_collisions link1="left_finger" link2="upper_arm" reason="Never"/>
+    <disable_collisions link1="left_finger" link2="wrist_rotate" reason="Never"/>
+    <disable_collisions link1="right_finger" link2="upper_arm" reason="Never"/>
+    <disable_collisions link1="right_finger" link2="wrist_rotate" reason="Never"/>
+    <disable_collisions link1="turntable" link2="upper_arm" reason="Adjacent"/>
+    <disable_collisions link1="upper_arm" link2="wrist_rotate" reason="Never"/>
+    <!-- Still checked: base_link-{forearm, wrist_rotate, gripper, left_finger, right_finger},
+         turntable-{forearm, wrist_rotate, gripper, left_finger, right_finger}, upper_arm-gripper. -->
+</robot>

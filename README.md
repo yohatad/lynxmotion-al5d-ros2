@@ -15,6 +15,8 @@ one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
 | `module11` | Python tutorial on CoraPlex (successor of CRAM) controlling the AL5D; replaces the Lisp tutorial; optional image |
 | `module11_pycram` | the Lisp CRAM tutorial of the AL5D with PyCRAM, file by file: designators, process modules, plans, failure handling; native, or the optional `pycram` image |
 | `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
+| `al5d_pltw_moveit_config` | MoveIt 2 for the PLTW version of the AL5D: demo, Gazebo launch, brick pick-and-place |
+| `al5d_moveit_tools` | helper nodes of `al5d_pltw_moveit_config` |
 | `third_party/create_robot` | the Create 2 driver (cloned by the Dockerfile, `humble` branch, builds on Jazzy) |
 
 ## Quick start
@@ -60,6 +62,18 @@ Joint states are on `/lynxmotion_al5d/joint_states`, the overhead camera on
 `robot_simulator_config.txt` is the simulator variant of `robot_1_config.txt`. To use your own files
 without editing the installed ones, point `CORO_DATA_DIR_MODULE4` at a directory that holds
 `pickAndPlaceInput.txt` and the configuration it names.
+
+## MoveIt for the PLTW arm
+
+On a native install, `scripts/run_clean.sh` runs a command with only ROS and this workspace (no
+conda or virtual environment) and with its own `ROS_DOMAIN_ID` (57):
+
+```bash
+scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config demo.launch.py'      # RViz, no simulator
+scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config gazebo.launch.py'    # MoveIt drives Gazebo; gz_gui:=true for its window
+scripts/run_clean.sh 'ros2 run al5d_pltw_moveit_config brick_pick_and_place.py'  # second terminal; --stress, --fall
+scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config view_model.launch.py'  # the model in RViz with sliders
+```
 
 ## PyCRAM tutorials
 

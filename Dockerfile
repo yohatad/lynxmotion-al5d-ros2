@@ -49,6 +49,8 @@ COPY --chown=rpp:rpp src/coro_examples/module2/package.xml src/coro_examples/mod
 COPY --chown=rpp:rpp src/coro_examples/module3/package.xml src/coro_examples/module3/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module4/package.xml src/coro_examples/module4/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/module5/package.xml
+COPY --chown=rpp:rpp src/al5d_moveit_tools/package.xml src/al5d_moveit_tools/package.xml
+COPY --chown=rpp:rpp src/al5d_pltw_moveit_config/package.xml src/al5d_pltw_moveit_config/package.xml
 
 RUN sudo apt-get update \
     && rosdep update \
