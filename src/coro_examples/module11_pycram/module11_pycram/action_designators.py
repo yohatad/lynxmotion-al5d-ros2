@@ -45,8 +45,9 @@ GRIPPER_OPEN = 0.030
 GRIPPER_CLOSED = 0.015
 #: Height above the grasp pose from which the gripper approaches and to which it lifts (m)
 APPROACH_DISTANCE = 0.020
-#: Height above the table at which the gripper holds a brick (m)
-GRASP_Z = 0.005
+#: Height above the table at which the gripper holds a brick (m): its fingertips are then 2.5 mm
+#: above the table
+GRASP_Z = 0.001
 
 
 def brick_pose(x, y, z=0.0, theta=0.0):

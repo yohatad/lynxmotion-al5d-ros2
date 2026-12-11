@@ -86,6 +86,25 @@ has `EFFECTOR 0 0 90` (the real arms of the course use 85 to 110 mm) and module 
 grasp and lift at eight positions and brick orientations across the workspace, and the module 4 `pickAndPlace` test now
 checks that the brick is lifted and put down at the place position.
 
+### The CAD model of the arm
+
+The points above are about the model of the ROS 1 package, `lynxmotion_al5d.xacro`. The simulator now loads
+`lynxmotion_al5d_pltw.xacro`, made from the CAD design of the PLTW arm; the first model is kept but nothing loads it.
+What the programs had to take over from the new model:
+
+* **Dimensions.** Shoulder 71.2 mm high and 11.9 mm in front of the base axis, upper arm 146.3 mm, forearm 180.7 mm,
+  gripper 3.4 mm beside the axis of the arm. Module 4 uses them with `SIMULATOR TRUE` only, so nothing changes for the
+  real arms. The gripper is longer too: `EFFECTOR 0 0 121`.
+* **Joint5 turns the other way round**, and 90 degrees each way instead of 180. The programs change its sign for the
+  simulator and turn the gripper by 180 degrees (which is the same for a brick) when it would go too far.
+* **The gripper closes to 7 mm**, not to 0. `command_relay` limits every joint to its range, because a joint sent beyond
+  its limit can get stuck there in Gazebo.
+* **Joint speeds.** The motors have the strength of the real servos, so the joints no longer arrive together. The
+  CoraPlex bridge sends every move in small steps; with the target alone the gripper swept the brick away.
+
+Verified: module 4, PyCRAM and CoraPlex each pick up the brick at (-60, 175) and put it down at (60, 175) within 1 mm,
+in three to four runs out of as many.
+
 ## 5. Not migrated
 
 * The Lisp `module11` (CRAM tutorials) was not ported line by line: it was rewritten for CoraPlex (section 7).
@@ -111,7 +130,7 @@ framework is CoraPlex. It targets Python 3.12 and ROS 2 Jazzy (its workspace scr
 for a development snapshot between 26.07 and 26.10 and moved to 26.11, whose plans are cramph statecharts):
 designators and plans for the AL5D (`MoveWristAction`, `PickAction`, `PlaceAction`, `PickAndPlaceAction`,
 `DemoAction`), joint goals with a fine tolerance (`motions.joint_goal`), the AL5D kinematics ported from module 4, and a bridge
-that replays the steps on the Gazebo simulator. Verified: 37 tests; the plan's joint values match what the C++
+that replays the steps on the Gazebo simulator. Verified: 39 tests; the plan's joint values match what the C++
 `pickAndPlace` sends; the mirrored plan moved the Gazebo arm through all 9 steps of a pick and place.
 
 Findings that shaped it:
@@ -119,7 +138,7 @@ Findings that shaped it:
 * CoraPlex' URDF parser needs an explicit `<axis>` on every moving joint. `right_finger_joint` relied on the URDF
   default, so the axis is now written out in `lynxmotion_al5d.xacro` (same behaviour).
 * `MoveJointsMotion` stops when a joint is within 0.01 (rad or m); the gripper travels only 0.032 m, so a 15 mm
-  request stopped near 7 mm. The joint goals use a tolerance of 0.001.
+  request stopped near 7 mm. The joint goals use a tolerance of 0.001 (0.0002 for the gripper).
 * The module 4 inverse kinematics does not check joint limits. For a gripper pointing down the wrist pitch
   exceeds its 90 degree limit above a wrist height of about 200 mm; the Python version raises `UnreachablePose`.
 * A gripper pointing down is pitch -180 degrees in the C++ code, and the gripper roll is the negative of the

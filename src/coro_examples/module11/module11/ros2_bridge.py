@@ -27,16 +27,33 @@ def command_vector(positions):
     return [float(positions[name]) for name in ORDER]
 
 
-def arrived(command, state, tolerance=0.02):
-    """Whether the measured ``state`` (a ``{joint: value}`` dictionary) matches ``command``."""
-    return all(name in state and abs(state[name] - value) < tolerance
-               for name, value in zip(ORDER, command))
+def arrived(command, state, tolerance=0.02, gripper_tolerance=0.001):
+    """Whether the measured ``state`` (a ``{joint: value}`` dictionary) matches ``command``.
+
+    The arm joints must be within ``tolerance`` (rad), the gripper within ``gripper_tolerance``
+    (m): its whole range is 32 mm, so the angle tolerance would accept any opening.
+    """
+    limits = [tolerance] * len(ARM_JOINTS) + [gripper_tolerance]
+    return all(name in state and abs(state[name] - value) < limit
+               for name, value, limit in zip(ORDER, command, limits))
+
+
+def way_points(start, target, step=0.05):
+    """Split a move into commands between which no joint turns more than ``step`` (rad).
+
+    Sent one after another they make all joints start and stop together. With the target alone
+    every joint goes at its own speed, and on the way the arm can sweep low over the table.
+    """
+    turns = [abs(b - a) for a, b in zip(start, target)]
+    count = max(1, math.ceil(max(turns) / step))
+    return [[a + (b - a) * k / count for a, b in zip(start, target)]
+            for k in range(1, count)] + [list(target)]
 
 
 class ArmMirror:
     """A ROS 2 node that sends joint targets to the simulator and waits for the arm to arrive."""
 
-    def __init__(self, node=None, timeout=20.0, tolerance=0.02):
+    def __init__(self, node=None, timeout=20.0, tolerance=0.02, speed=1.0):
         import rclpy
         from sensor_msgs.msg import JointState
         from std_msgs.msg import Float64MultiArray
@@ -48,6 +65,7 @@ class ArmMirror:
         self.node = node or rclpy.create_node('module11_arm_mirror')
         self.timeout = timeout
         self.tolerance = tolerance
+        self.speed = speed      # of the joint that turns most (rad/s)
         self.state = {}
         self._message_type = Float64MultiArray
         self._publisher = self.node.create_publisher(Float64MultiArray, COMMAND_TOPIC, 10)
@@ -56,13 +74,22 @@ class ArmMirror:
     def _on_state(self, message):
         self.state.update(dict(zip(message.name, message.position)))
 
+    def _spin(self, seconds):
+        """Receive joint states for ``seconds``."""
+        deadline = time.monotonic() + seconds
+        while (left := deadline - time.monotonic()) > 0:
+            self._rclpy.spin_once(self.node, timeout_sec=left)
+
     def wait_for_simulator(self, timeout=30.0):
-        """Block until the arm controller listens; raises :class:`SimulatorNotFound`."""
+        """Block until the arm controller listens and the joint states arrive.
+
+        :raises SimulatorNotFound: if that takes longer than ``timeout`` seconds.
+        """
         deadline = time.monotonic() + timeout
-        while self._publisher.get_subscription_count() < 1:
+        while self._publisher.get_subscription_count() < 1 or not self.state:
             if time.monotonic() > deadline:
                 raise SimulatorNotFound(
-                    f'nobody listens on {COMMAND_TOPIC}: is the simulator running '
+                    f'no arm on {COMMAND_TOPIC} / {STATE_TOPIC}: is the simulator running '
                     '(ros2 launch lynxmotion_al5d_description sim.launch.py)?')
             self._rclpy.spin_once(self.node, timeout_sec=0.1)
 
@@ -74,13 +101,20 @@ class ArmMirror:
         command = command_vector(positions)
         if not all(math.isfinite(value) for value in command):
             raise ValueError(f'not a finite command: {command}')
-        message = self._message_type()
-        message.data = command
-        self._publisher.publish(message)
+        points = [command]
+        if all(name in self.state for name in ORDER):
+            points = way_points(command_vector(self.state), command, 0.05 * self.speed)
+        for k, point in enumerate(points):
+            if k > 0:
+                self._spin(0.05)
+            message = self._message_type()
+            message.data = point
+            self._publisher.publish(message)
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
             self._rclpy.spin_once(self.node, timeout_sec=0.05)
             if arrived(command, self.state, self.tolerance):
+                self._spin(0.5)     # let the fingers press on a brick and the arm come to rest
                 return True
         return False
 

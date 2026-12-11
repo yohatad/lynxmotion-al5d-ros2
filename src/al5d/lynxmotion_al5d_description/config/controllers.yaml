@@ -1,5 +1,5 @@
 # ros2_control configuration for the simulated Lynxmotion AL5D.
-# Loaded by gz_ros2_control (see the <plugin> in urdf/lynxmotion_al5d.xacro); everything
+# Loaded by gz_ros2_control (see the <plugin> in urdf/lynxmotion_al5d_pltw.xacro); everything
 # lives in the /lynxmotion_al5d namespace, as in the ROS 1 version.
 /lynxmotion_al5d:
   controller_manager:

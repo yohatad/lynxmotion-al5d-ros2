@@ -19,9 +19,7 @@ ros2 launch lynxmotion_al5d_description sim.launch.py
 ros2 run lynxmotion_al5d_description spawn_brick -c red -x 0.1 -y 0.15
 ```
 
-The programs control the real robot unless the configuration file contains `SIMULATOR TRUE`. `robot_simulator_config.txt` is the simulator variant of `robot_1_config.txt`, with the length of the simulated gripper (`EFFECTOR 0 0 90`); name it on the first line of the input file to run in Gazebo. To use your own input files without editing the installed ones, set `CORO_DATA_DIR_MODULE4` to a directory that contains them.
-
-The simulated gripper does not yet pick up the brick reliably (see MIGRATION.md in the repository root); the arm does move to it.
+The programs control the real robot unless the configuration file contains `SIMULATOR TRUE`. `robot_simulator_config.txt` is the simulator variant of `robot_1_config.txt`, with the length of the simulated gripper (`EFFECTOR 0 0 121`); the programs then also use the other dimensions of the simulated arm; name it on the first line of the input file to run in Gazebo. To use your own input files without editing the installed ones, set `CORO_DATA_DIR_MODULE4` to a directory that contains them.
 
 ### Input
 The input files are found in the data directory. The first line of the input file comprises a filename for the robot configuration file. The second line contains four numbers corresponding to the x, y and z coordinates of the Lego brick and its orientation Ø in degrees. The final line contains the x, y and z coordinates of the destination location and its orientation Ø. The sample input is shown below:

@@ -24,13 +24,13 @@ ROBOT_NAME = 'lynxmotion_al5d'
 GRIPPER_JOINT = 'Gripper'
 #: The fingers follow the Gripper joint (``<mimic>`` in the URDF, which PyBullet ignores)
 FINGER_JOINTS = ('right_finger_joint', 'left_finger_joint')
-#: Largest opening of the gripper (m): the upper limit of the Gripper joint
-GRIPPER_MAX = 0.03175
+#: Smallest and largest opening of the gripper (m): the limits of the Gripper joint
+GRIPPER_MIN, GRIPPER_MAX = 0.007, 0.03175
 #: Joint values of the home position: Joint1..Joint5 (rad) and the gripper opening (m)
 HOME = (0.0, 1.57, -1.57, 0.0, 0.0, GRIPPER_MAX)
 #: Length from the wrist to the point the gripper holds a brick at (m). The Lisp tutorial used
-#: 0.086; 0.090 is the gripper of the simulated arm (EFFECTOR in module 4's simulator config).
-END_EFFECTOR_LENGTH = 0.090
+#: 0.086; 0.121 is the gripper of the simulated arm (EFFECTOR in module 4's simulator config).
+END_EFFECTOR_LENGTH = 0.121
 #: A Lego brick (m): length, width, height
 BRICK_SIZE = (0.032, 0.0158, 0.0096)
 
@@ -46,9 +46,9 @@ def urdf_path():
     from ament_index_python.packages import get_package_share_directory
 
     xacro_file = os.path.join(get_package_share_directory('lynxmotion_al5d_description'),
-                              'urdf', 'lynxmotion_al5d.xacro')
+                              'urdf', 'lynxmotion_al5d_pltw.xacro')
     cache = os.path.join(os.path.expanduser('~'), '.cache', 'module11_pycram')
-    path = os.path.join(cache, f'{ROBOT_NAME}.urdf')
+    path = os.path.join(cache, f'{ROBOT_NAME}_pltw.urdf')
     if not os.path.exists(path) or os.path.getmtime(path) < os.path.getmtime(xacro_file):
         os.makedirs(cache, exist_ok=True)
         with open(path, 'w') as file:
@@ -69,8 +69,8 @@ def register_description():
     if ROBOT_NAME in manager.descriptions:
         return manager.descriptions[ROBOT_NAME]
     # name, base link, "torso" link and joint (the AL5D has no torso: the base and Joint1), URDF
-    description = RobotDescription(ROBOT_NAME, 'world', 'robot_support', 'Joint1', urdf_path())
-    arm = KinematicChainDescription('arm', 'robot_support', 'gripper', description.urdf_object,
+    description = RobotDescription(ROBOT_NAME, 'world', 'base_link', 'Joint1', urdf_path())
+    arm = KinematicChainDescription('arm', 'base_link', 'gripper', description.urdf_object,
                                     arm_type=Arms.RIGHT)
     arm.add_static_joint_states(StaticJointState.Park, dict(zip(ARM_JOINTS, HOME[:5])))
     gripper = EndEffectorDescription('gripper', 'gripper', 'gripper', description.urdf_object)
@@ -86,7 +86,7 @@ def register_description():
 
 def gripper_joint_values(distance):
     """Joint values for a gripper opening of ``distance`` metres, fingers included."""
-    distance = min(max(distance, 0.0), GRIPPER_MAX)
+    distance = min(max(distance, GRIPPER_MIN), GRIPPER_MAX)
     finger = (GRIPPER_MAX - distance) / 2.0     # as the <mimic> of the URDF: -0.5 * g + 0.015875
     return {GRIPPER_JOINT: distance, FINGER_JOINTS[0]: finger, FINGER_JOINTS[1]: finger}
 
@@ -133,6 +133,8 @@ def make_world(gui=False):
     try:
         robot = Object(ROBOT_NAME, Robot, urdf_path())
         robot.set_multiple_joint_positions(joint_values(HOME))
+        # what the world goes back to at the end; before this the gripper is outside its limits
+        world.update_original_state()
     except BaseException:
         world.exit()        # otherwise the world's thread keeps the program alive
         raise

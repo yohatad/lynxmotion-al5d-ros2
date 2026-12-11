@@ -5,7 +5,7 @@ import threading
 import time
 
 from module11.ros2_bridge import (
-    arrived, COMMAND_TOPIC, command_vector, ORDER, SimulatorNotFound, STATE_TOPIC)
+    arrived, COMMAND_TOPIC, command_vector, ORDER, SimulatorNotFound, STATE_TOPIC, way_points)
 import pytest
 
 STATE = dict(zip(ORDER, [0.1, 1.2, -1.2, -0.5, 0.3, 0.02]))
@@ -20,6 +20,16 @@ def test_arrived_compares_every_joint():
     off = dict(STATE, Joint3=-1.0)
     assert not arrived(command_vector(STATE), off)
     assert not arrived(command_vector(STATE), {})
+    # 5 mm is far from arrived for the gripper
+    assert not arrived(command_vector(STATE), dict(STATE, Gripper=0.015))
+
+
+def test_way_points_make_the_joints_move_together():
+    points = way_points([0.0, 1.0, 0.0], [0.2, 0.9, 0.0], step=0.05)
+    assert points[-1] == [0.2, 0.9, 0.0]
+    assert len(points) == 4
+    assert points[1] == pytest.approx([0.1, 0.95, 0.0])     # half-way for every joint
+    assert way_points([1.0, 2.0], [1.0, 2.0]) == [[1.0, 2.0]]
 
 
 def test_topics_are_those_of_the_simulator():

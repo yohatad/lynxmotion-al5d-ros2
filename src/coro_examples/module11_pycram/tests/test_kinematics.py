@@ -16,7 +16,7 @@ def test_forward_kinematics_inverts_inverse(x, y, z):
 
 def test_home_is_upper_arm_up_forearm_forward():
     # Joint2 = 90 deg, Joint3 = -90 deg: wrist at the elbow height, one forearm in front
-    assert forward_kinematics((0.0, math.pi / 2, -math.pi / 2)) == pytest.approx((0, 187, 216))
+    assert forward_kinematics((0.0, math.pi / 2, -math.pi / 2)) == pytest.approx((-3.36, 192.649, 217.508))
 
 
 def test_out_of_reach():
@@ -25,6 +25,6 @@ def test_out_of_reach():
 
 
 def test_pointing_down_too_high_breaks_the_wrist_limit():
-    # the slide height of the Lisp demo: Joint4 would need about -90.5 degrees
+    # a little above the slide height of the Lisp demo: Joint4 would need about -91 degrees
     with pytest.raises(UnreachablePose, match='Joint4'):
-        inverse_kinematics(WristPose(10, 187, 216, pitch=-180))
+        inverse_kinematics(WristPose(10, 187, 220, pitch=-180))

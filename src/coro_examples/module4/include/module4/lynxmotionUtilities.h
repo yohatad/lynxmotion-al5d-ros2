@@ -210,6 +210,16 @@ void fail(char *message);
 #define A3 146.0           // Shoulder-to-elbow "bone"
 #define A4 187.0           // Elbow-to-wrist "bone"
 #define EZ 100             // Gripper length
+
+/* The arm in the simulator is not one of the robots in the lab. Its dimensions (mm), from         */
+/* lynxmotion_al5d_pltw.xacro, are used when the robot configuration file says SIMULATOR TRUE      */
+
+#define SIM_D1 71.23              // Base height to the shoulder axis
+#define SIM_A3 146.278            // Shoulder-to-elbow
+#define SIM_A4 180.709            // Elbow-to-wrist
+#define SIM_SHOULDER_OFFSET 11.94 // The shoulder axis is this far in front of the base axis ...
+#define SIM_GRIPPER_OFFSET 3.36   // ... and the axis of the gripper this far to the left of it
+
 #define GRIPPER_OPEN    30 // mm
 #define GRIPPER_CLOSED  15 // mm
 

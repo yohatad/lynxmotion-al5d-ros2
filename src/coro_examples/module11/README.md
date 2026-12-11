@@ -154,7 +154,7 @@ report the arm there. This is what the process module of the Lisp tutorial did.
   middle of a plan therefore cannot read the robot state to decide what to do next; run the steps
   separately (as `run_mirrored` does) when you need that.
 * **No grasp physics.** The CoraPlex world is a kinematic model: it has no bricks. The Gazebo
-  simulator does hold a brick between the fingers; `GRIPPER_LENGTH` (90 mm) is the length of its
+  simulator does hold a brick between the fingers; `GRIPPER_LENGTH` (121 mm) is the length of its
   gripper, like the `EFFECTOR` of module 4's `robot_simulator_config.txt`.
 * **Parser requirement.** CoraPlex requires an explicit `<axis>` on every moving joint. The URDF of
   `lynxmotion_al5d_description` now states the axis of `right_finger_joint`, which previously

@@ -14,7 +14,7 @@ import xacro
 import yaml
 
 PKG = Path(__file__).resolve().parents[1]
-XACRO = PKG / 'urdf' / 'lynxmotion_al5d.xacro'
+XACRO = PKG / 'urdf' / 'lynxmotion_al5d_pltw.xacro'
 
 ARM_JOINTS = ['Joint1', 'Joint2', 'Joint3', 'Joint4', 'Joint5', 'Gripper']
 ACTUATED_JOINTS = ARM_JOINTS + ['right_finger_joint', 'left_finger_joint']
@@ -139,7 +139,7 @@ def test_controller_config_matches_description(robot):
 def test_home_position_inside_limits(robot):
     limits = {j.get('name'): j.find('limit') for j in robot.findall('joint') if j.find('limit')
               is not None}
-    home = [0.0, 1.57, -1.57, 0.0, 0.0, 0.0]
+    home = [0.0, 1.57, -1.57, 0.0, 0.0, 0.03175]
     for name, value in zip(ARM_JOINTS, home):
         assert float(limits[name].get('lower')) <= value <= float(limits[name].get('upper')), name
 

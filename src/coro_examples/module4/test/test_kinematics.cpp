@@ -76,6 +76,45 @@ TEST(Kinematics, InverseThenForwardReturnsTheRequestedWristPosition)
   EXPECT_GT(checked, 40) << "too few reachable poses were exercised";
 }
 
+// The joints of lynxmotion_al5d_pltw.xacro, the arm in the simulator: point on the gripper's axis at
+// the height of the wrist, in mm.
+Wrist forwardSimulator(const double q[5])
+{
+  const double reach = SIM_SHOULDER_OFFSET + SIM_A3 * std::cos(q[1]) + SIM_A4 * std::cos(q[1] + q[2]);
+  return {reach * std::sin(q[0]) - SIM_GRIPPER_OFFSET * std::cos(q[0]),
+    reach * std::cos(q[0]) + SIM_GRIPPER_OFFSET * std::sin(q[0]),
+    SIM_D1 + SIM_A3 * std::sin(q[1]) + SIM_A4 * std::sin(q[1] + q[2])};
+}
+
+TEST(Kinematics, TheSimulatedArmHasItsOwnDimensions)
+{
+  robotConfigurationData.simulator = true;
+  int checked = 0;
+  for (double x = -120; x <= 120; x += 40) {
+    for (double y = 100; y <= 300; y += 50) {
+      for (double z = 60; z <= 210; z += 50) {
+        for (double roll = -180; roll <= 180; roll += 45) {
+          double q[5] = {};
+          if (!computeJointAngles(x, y, z, -180.0, roll, q)) {
+            continue;
+          }
+          const Wrist w = forwardSimulator(q);
+          EXPECT_NEAR(w.x, x, 1e-2);
+          EXPECT_NEAR(w.y, y, 1e-2);
+          EXPECT_NEAR(w.z, z, 1e-2);
+          EXPECT_LE(std::fabs(degrees(q[4])), 90.01) << "the wrist turns 90 degrees each way";
+          // the gripper is turned as asked for, or by 180 degrees more
+          const double turned = degrees(q[4]) - degrees(q[0]) + 90.0 + roll;
+          EXPECT_NEAR(std::remainder(turned, 180.0), 0.0, 1e-6);
+          ++checked;
+        }
+      }
+    }
+  }
+  robotConfigurationData.simulator = false;
+  EXPECT_GT(checked, 400);
+}
+
 TEST(Kinematics, UnreachablePosesAreRejected)
 {
   double q[5] = {};

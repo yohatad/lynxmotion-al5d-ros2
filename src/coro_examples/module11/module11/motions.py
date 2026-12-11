@@ -6,14 +6,16 @@ they join the statechart. The AL5D actions all move named joints to target posit
 
 The threshold matters for the gripper: the arm joints are in radians, but the gripper moves only
 0.032 m in total, so a coarse tolerance such as 0.01 would stop a request for 15 mm after about
-7 mm. :data:`DEFAULT_TOLERANCE` is fine enough for both.
+7 mm. It has a tolerance of its own, as half a millimetre decides whether it holds a brick.
 """
 
 from giskardpy.motion_statechart.tasks.joint_tasks import JointPositionList
 from semantic_digital_twin.datastructures.joint_state import JointState
 
-#: Tolerance used by the tutorial: 1 mrad for the arm joints, 1 mm for the gripper
+#: Tolerance of the arm joints: 1 mrad
 DEFAULT_TOLERANCE = 0.001
+#: Tolerance of the gripper: 0.2 mm
+GRIPPER_TOLERANCE = 0.0002
 
 
 def joint_goal(world, names, positions, tolerance=DEFAULT_TOLERANCE):

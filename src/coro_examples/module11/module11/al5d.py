@@ -9,7 +9,7 @@ simulation of CoraPlex.
 
 from module11.kinematics import ARM_JOINTS
 
-AL5D_URDF = 'package://lynxmotion_al5d_description/urdf/lynxmotion_al5d.xacro'
+AL5D_URDF = 'package://lynxmotion_al5d_description/urdf/lynxmotion_al5d_pltw.xacro'
 GRIPPER_JOINT = 'Gripper'
 ALL_JOINTS = ARM_JOINTS + (GRIPPER_JOINT,)
 
@@ -27,7 +27,7 @@ def load_world():
 def make_robot(world):
     """Annotate the arm in ``world`` as a robot (the simplest annotation CoraPlex offers)."""
     from semantic_digital_twin.robots.minimal_robot import MinimalRobot
-    return MinimalRobot.from_branch_in_world(world.get_body_by_name('robot_support'))
+    return MinimalRobot.from_branch_in_world(world.get_body_by_name('base_link'))
 
 
 def make_arm(world=None):
