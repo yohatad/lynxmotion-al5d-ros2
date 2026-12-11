@@ -17,7 +17,7 @@ one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
 | `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
 | `al5d_pltw_moveit_config` | MoveIt 2 for the PLTW version of the AL5D: demo, Gazebo launch, brick pick-and-place |
 | `al5d_moveit_tools` | helper nodes of `al5d_pltw_moveit_config` |
-| `third_party/create_robot` | the Create 2 driver (cloned by the Dockerfile, `humble` branch, builds on Jazzy) |
+| `third_party/` | packages of other projects, not in this repository: the Create 2 driver `create_robot` (`humble` branch, builds on Jazzy) and, for the optional tutorials, the robots and maps of CoraPlex and PyCRAM |
 
 ## Quick start
 
@@ -77,20 +77,20 @@ scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config view_model.launch.py' 
 
 ## PyCRAM tutorials
 
-The two `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), installed next to
-the course workspace on Ubuntu 24.04 with ROS 2 Jazzy, with the CoraPlex ROS workspace
-`~/cram/cram_ws` built (it holds the PR2 and apartment meshes):
+The two `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), on Ubuntu 24.04
+with ROS 2 Jazzy. `src/third_party` must hold the PR2 and apartment meshes (`iai_pr2` and
+`iai_maps`; `scripts/setup_cram_ws.py` fetches them with the other packages of CoraPlex):
 
 ```bash
 sudo apt install ros-jazzy-turtlesim ros-jazzy-turtlebot3-description
-mkdir -p ~/cram/pycram_ws/src && cd ~/cram/pycram_ws/src
+cd ~/cram/ros_ws/src/third_party
 git clone https://github.com/cram2/pycram.git && git -C pycram checkout 6fc453c5
-source /opt/ros/jazzy/setup.bash && source ~/cram/cram_ws/install/setup.bash
-cd ~/cram/pycram_ws && colcon build --symlink-install       # PyCRAM as a ROS package
+source /opt/ros/jazzy/setup.bash
+cd ~/cram/ros_ws && colcon build --symlink-install       # PyCRAM as a ROS package
 python3 -m venv --system-site-packages ~/cram/pycram_venv
 # PyCRAM's requirements are not pinned: resolve them as they were on the commit's date
 uv pip install --python ~/cram/pycram_venv/bin/python --exclude-newer 2025-11-05T00:00:00Z \
-  -r src/pycram/requirements.txt -e src/pycram pytest
+  -r src/third_party/pycram/requirements.txt -e src/third_party/pycram pytest
 uv pip install --python ~/cram/pycram_venv/bin/python --no-deps \
   -e ~/cram/ros_ws/src/coro_examples/module11_pycram \
   -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram
@@ -99,7 +99,7 @@ uv pip install --python ~/cram/pycram_venv/bin/python --no-deps \
 In a new shell (after the course workspace is sourced):
 
 ```bash
-source ~/cram/pycram_ws/install/setup.bash && source ~/cram/pycram_venv/bin/activate
+source ~/cram/pycram_venv/bin/activate
 module11-pycram pick-and-place --gui        # the AL5D in PyBullet's window
 turtle-tutorial-pycram square 2             # with ros2 run turtlesim turtlesim_node running
 ```

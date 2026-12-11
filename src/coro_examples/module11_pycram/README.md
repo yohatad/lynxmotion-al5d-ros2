@@ -5,16 +5,14 @@ in Python with **PyCRAM** on ROS 2 Jazzy. Every Lisp file has a Python module of
 so the two can be read side by side. It covers the planning part: designators, process modules,
 plans, failure handling and fluents.
 
-Version used: PyCRAM commit `6fc453c5` (2025-11-04), in `~/cram/pycram_ws/src/pycram`, with its
+Version used: PyCRAM commit `6fc453c5` (2025-11-04), in `~/cram/ros_ws/src/third_party/pycram`, with its
 Python packages in `~/cram/pycram_venv`.
 
 ## Setting up the shell
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/cram/cram_ws/install/setup.bash      # meshes of the robots PyCRAM ships
-source ~/cram/ros_ws/install/setup.bash       # the AL5D model (lynxmotion_al5d_description)
-source ~/cram/pycram_ws/install/setup.bash    # PyCRAM as a ROS package
+source ~/cram/ros_ws/install/setup.bash       # the AL5D model, PyCRAM and the meshes of its robots
 source ~/cram/pycram_venv/bin/activate        # PyCRAM's Python packages
 uv pip install -e ~/cram/ros_ws/src/coro_examples/module11_pycram     # once
 ```
