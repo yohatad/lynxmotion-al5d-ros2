@@ -6,8 +6,7 @@ log/
 src/third_party/
 *.egg-info/
 # coursework solutions, kept out of the public repo
-src/assignment1/
-src/assignment2/
+src/assignments/
 cram_my_beginner_tutorial/
 pr2_pick_place_exercises/
 pr2_pick_place_pycram/

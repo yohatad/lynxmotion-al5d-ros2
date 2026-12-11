@@ -25,11 +25,11 @@ RUN sudo apt-get update \
 
 # Meshes of PyCRAM's PR2 and apartment: iai_pr2 and iai_maps at the commits of cram_ws.repos
 COPY --chown=rpp:rpp scripts/cram_ws.repos /home/rpp/cram/ros_ws/scripts/cram_ws.repos
-RUN mkdir -p ros_ws/src/third_party \
+RUN mkdir -p ros_ws/src/third_party/coraplex \
     && python3 -c "import sys, yaml; r = yaml.safe_load(open('ros_ws/scripts/cram_ws.repos'))['repositories']; yaml.safe_dump({'repositories': {k: r[k] for k in ('iai_maps', 'iai_pr2')}}, sys.stdout)" \
-       | vcs import ros_ws/src/third_party \
+       | vcs import ros_ws/src/third_party/coraplex \
     && sudo apt-get update \
-    && rosdep install --from-paths ros_ws/src/third_party/iai_pr2 ros_ws/src/third_party/iai_maps --ignore-src -r -y \
+    && rosdep install --from-paths ros_ws/src/third_party/coraplex --ignore-src -r -y \
     && sudo rm -rf /var/lib/apt/lists/* \
     && source /opt/ros/jazzy/setup.bash \
     && cd ros_ws && colcon build --symlink-install \
@@ -50,10 +50,10 @@ RUN python3 -m venv --system-site-packages pycram_venv \
 
 # The tutorials
 COPY --chown=rpp:rpp src/coro_examples/module11_pycram /home/rpp/cram/ros_ws/src/coro_examples/module11_pycram
-COPY --chown=rpp:rpp src/cram_beginner_tutorial_pycram /home/rpp/cram/ros_ws/src/cram_beginner_tutorial_pycram
+COPY --chown=rpp:rpp src/cram_tutorials/cram_beginner_tutorial_pycram /home/rpp/cram/ros_ws/src/cram_tutorials/cram_beginner_tutorial_pycram
 RUN uv pip install --python pycram_venv/bin/python --no-deps \
        -e ros_ws/src/coro_examples/module11_pycram \
-       -e ros_ws/src/cram_beginner_tutorial_pycram
+       -e ros_ws/src/cram_tutorials/cram_beginner_tutorial_pycram
 
 COPY --chown=rpp:rpp scripts/entrypoint_pycram.sh /home/rpp/entrypoint_pycram.sh
 RUN chmod +x /home/rpp/entrypoint_pycram.sh

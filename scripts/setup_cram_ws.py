@@ -4,8 +4,8 @@
 This runs CoraPlex's own workspace script (.github/docker/setup_workspace.py of the CoraPlex
 checkout): its apt packages, its list of repositories, the subdirectories it removes and its
 patches. Four things differ: each repository is checked out at the commit given in cram_ws.repos,
-not at the head of its branch; the repositories go into src/third_party of the course workspace,
-which the caller builds afterwards (CoraPlex would build it with --merge-install); ~/.bashrc is
+not at the head of its branch; the repositories go into src/third_party/coraplex of the course
+workspace, which the caller builds afterwards (CoraPlex would build it with --merge-install); ~/.bashrc is
 left alone (the installer and the Docker entrypoint source the workspace); and git's global
 configuration is left alone (CoraPlex adds ``safe.directory = *``, which turns off git's ownership
 check for every repository).
@@ -70,9 +70,9 @@ def main():
     def initialize_directories(self):
         # without "git config --global --add safe.directory *": run through sudo, git accepts the
         # repositories of the user who called sudo, and those root clones itself
-        third_party = os.path.join(self.src_path, "third_party")
-        os.makedirs(third_party, exist_ok=True)
-        self.git_manager.workspace_src_path = third_party
+        clones = os.path.join(self.src_path, "third_party", "coraplex")
+        os.makedirs(clones, exist_ok=True)
+        self.git_manager.workspace_src_path = clones
 
     coraplex.GitManager.setup_repository = setup_repository
     coraplex.WorkspaceManager.initialize_directories = initialize_directories

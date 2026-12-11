@@ -4,20 +4,20 @@ The course software (iRobot Create 2, Lynxmotion AL5D arm, example programs for 
 migrated from ROS 1 Noetic / Gazebo Classic to **ROS 2 Jazzy / Gazebo Harmonic** and packaged in
 one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
 
-| Package | Contents |
-|---|---|
-| `lynxmotion_al5d_description` | AL5D model (xacro), Gazebo world, `ros2_control` setup, Lego-brick services, launch files |
-| `coro_common` | small header-only helpers shared by the examples (`packagePath`, `dataDirectory`, `callService`, `spinOnce`) |
-| `module2` | publisher, subscriber and service examples for `turtlesim` |
-| `module3` | go-to-position (turtlesim) and go-to-pose (iRobot Create 2) |
-| `module4` | AL5D inverse kinematics, robot programming and pick-and-place |
-| `module5` | OpenCV vision examples, camera calibration, simulator camera |
-| `module11` | Python tutorial on CoraPlex (successor of CRAM) controlling the AL5D; replaces the Lisp tutorial; optional image |
-| `module11_pycram` | the Lisp CRAM tutorial of the AL5D with PyCRAM, file by file: designators, process modules, plans, failure handling; native, or the optional `pycram` image |
-| `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
-| `al5d_pltw_moveit_config` | MoveIt 2 for the PLTW version of the AL5D: demo, Gazebo launch, brick pick-and-place |
-| `al5d_moveit_tools` | helper nodes of `al5d_pltw_moveit_config` |
-| `third_party/` | packages of other projects, not in this repository: the Create 2 driver `create_robot` (`humble` branch, builds on Jazzy) and, for the optional tutorials, the robots and maps of CoraPlex and PyCRAM |
+| Folder of `src` | Package | Contents |
+|---|---|---|
+| `al5d/` | `lynxmotion_al5d_description` | AL5D model (xacro), Gazebo world, `ros2_control` setup, Lego-brick services, launch files |
+|  | `al5d_pltw_moveit_config` | MoveIt 2 for the PLTW version of the AL5D: demo, Gazebo launch, brick pick-and-place |
+|  | `al5d_moveit_tools` | helper nodes of `al5d_pltw_moveit_config` |
+| `coro_examples/` | `coro_common` | small header-only helpers shared by the examples (`packagePath`, `dataDirectory`, `callService`, `spinOnce`) |
+|  | `module2` | publisher, subscriber and service examples for `turtlesim` |
+|  | `module3` | go-to-position (turtlesim) and go-to-pose (iRobot Create 2) |
+|  | `module4` | AL5D inverse kinematics, robot programming and pick-and-place |
+|  | `module5` | OpenCV vision examples, camera calibration, simulator camera |
+|  | `module11` | Python tutorial on CoraPlex (successor of CRAM) controlling the AL5D; replaces the Lisp tutorial; optional image |
+|  | `module11_pycram` | the Lisp CRAM tutorial of the AL5D with PyCRAM, file by file: designators, process modules, plans, failure handling; native, or the optional `pycram` image |
+| `cram_tutorials/` | `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
+| `third_party/` | | packages of other projects, not in this repository: the Create 2 driver `create_robot` (`humble` branch, builds on Jazzy) and, for the optional tutorials, the robots and maps of CoraPlex and PyCRAM |
 
 ## Quick start
 
@@ -78,7 +78,7 @@ scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config view_model.launch.py' 
 ## PyCRAM tutorials
 
 The two `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), on Ubuntu 24.04
-with ROS 2 Jazzy. `src/third_party` must hold the PR2 and apartment meshes (`iai_pr2` and
+with ROS 2 Jazzy. `src/third_party/coraplex` must hold the PR2 and apartment meshes (`iai_pr2` and
 `iai_maps`; `scripts/setup_cram_ws.py` fetches them with the other packages of CoraPlex):
 
 ```bash
@@ -93,7 +93,7 @@ uv pip install --python ~/cram/pycram_venv/bin/python --exclude-newer 2025-11-05
   -r src/third_party/pycram/requirements.txt -e src/third_party/pycram pytest
 uv pip install --python ~/cram/pycram_venv/bin/python --no-deps \
   -e ~/cram/ros_ws/src/coro_examples/module11_pycram \
-  -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram
+  -e ~/cram/ros_ws/src/cram_tutorials/cram_beginner_tutorial_pycram
 ```
 
 In a new shell (after the course workspace is sourced):

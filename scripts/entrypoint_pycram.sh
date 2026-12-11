@@ -13,7 +13,7 @@ case "$1" in
   test)
     shift
     status=0
-    for package in coro_examples/module11_pycram cram_beginner_tutorial_pycram; do
+    for package in coro_examples/module11_pycram cram_tutorials/cram_beginner_tutorial_pycram; do
       (cd "/home/rpp/cram/ros_ws/src/$package" && python -m pytest "$@") || status=1
     done
     exit $status
