@@ -12,9 +12,9 @@ services:
       - DISPLAY=${DISPLAY:-host.docker.internal:0.0}
       - LIBGL_ALWAYS_SOFTWARE=${LIBGL_ALWAYS_SOFTWARE:-1}   # software rendering; the rpp-gpu service turns it off
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
-    volumes:
-      # your own packages, edited on the host (add a line for each new one)
-      - ./src/cram_my_beginner_tutorial:/home/rpp/cram/ros_ws/src/cram_my_beginner_tutorial
+    # your own packages, edited on the host: one line for each
+    # volumes:
+    #   - ./src/my_package:/home/rpp/cram/ros_ws/src/my_package
     # Physical robots (Linux, or Windows through usbipd-win; see README). Uncomment when the
     # device exists on the Docker host:
     # devices:
@@ -75,8 +75,6 @@ services:
       - GALLIUM_DRIVER
       - MESA_D3D12_DEFAULT_ADAPTER_NAME
     volumes:
-      # your own packages, edited on the host (add a line for each new one)
-      - ./src/cram_my_beginner_tutorial:/home/rpp/cram/ros_ws/src/cram_my_beginner_tutorial
       - /tmp/.X11-unix:/tmp/.X11-unix
       - /mnt/wslg:/mnt/wslg
       - /usr/lib/wsl:/usr/lib/wsl

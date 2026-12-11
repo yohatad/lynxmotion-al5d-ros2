@@ -1,9 +1,9 @@
 """Plans of the turtle (simple-plans.lisp of the Lisp tutorial, and the plan language).
 
-``move_to`` is the plan of the Lisp tutorial: turn until the turtle faces the goal, drive
-straight, and stop as soon as a fluent says the goal is reached. In Lisp ``pursue`` ran the
-driving loop and ``(wait-for reached)`` side by side; here the loop waits on the fluent for
-0.1 s between commands, which is the same ``(wait-duration 0.1)`` and ``wait-for`` in one.
+``move_to`` is the plan of the Lisp tutorial: drive and turn towards the goal at the same time,
+and stop as soon as a fluent says the goal is reached. In Lisp ``pursue`` ran the driving loop
+and ``(wait-for reached)`` side by side; here the loop waits on the fluent for 0.1 s between
+commands, which is the same ``(wait-duration 0.1)`` and ``wait-for`` in one.
 
 The other plans use PyCRAM's plan language: a square as a sequence of motions, and circles that
 a ``MonitorPlan`` stops when a fluent becomes true.
@@ -52,8 +52,7 @@ def reached_fluent(turtle, goal, distance_threshold=0.1):
     return reached
 
 
-def move_to(turtle, goal, distance_threshold=0.1, timeout=60.0, speed=3.0,
-            heading_tolerance=1e-5, ang_vel_factor=4.0):
+def move_to(turtle, goal, distance_threshold=0.1, timeout=60.0, speed=1.5, ang_vel_factor=4.0):
     """Send velocity commands until the turtle is within ``distance_threshold`` of ``goal``.
 
     :raises GoalNotReached: when ``timeout`` seconds pass first.
@@ -66,11 +65,7 @@ def move_to(turtle, goal, distance_threshold=0.1, timeout=60.0, speed=3.0,
                 raise GoalNotReached(f'{goal} not reached within {timeout} s')
             pose = turtle.pose.get_value()
             if pose is not None:
-                angle = relative_angle_to(goal, pose)
-                if abs(angle) > heading_tolerance:      # turn first, then go straight
-                    turtle.send_vel_cmd(0.0, ang_vel_factor * angle)
-                else:
-                    turtle.send_vel_cmd(speed, 0.0)
+                turtle.send_vel_cmd(speed, ang_vel_factor * relative_angle_to(goal, pose))
             reached.wait_for(0.1)                       # (wait-duration 0.1), or reached
     finally:                                            # unwind-protect: stop the turtle
         turtle.send_vel_cmd(0.0, 0.0)

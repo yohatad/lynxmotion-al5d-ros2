@@ -23,7 +23,6 @@ been confirmed by its author.
 
 The CRAM tutorials (Common Lisp), Copyright (c) 2009 - 2021, CRAM team, BSD-3-Clause:
 
-  src/cram_my_beginner_tutorial              cram_tutorials/cram_beginner_tutorial
-  src/pr2_pick_place_exercises               cram_tutorials/cram_pick_place_tutorial
+  src/cram_beginner_tutorial_pycram          cram_tutorials/cram_beginner_tutorial
 
   https://github.com/cram2/cram

@@ -49,7 +49,6 @@ COPY --chown=rpp:rpp src/coro_examples/module2/package.xml src/coro_examples/mod
 COPY --chown=rpp:rpp src/coro_examples/module3/package.xml src/coro_examples/module3/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module4/package.xml src/coro_examples/module4/package.xml
 COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/module5/package.xml
-COPY --chown=rpp:rpp src/cram_my_beginner_tutorial/package.xml src/cram_my_beginner_tutorial/package.xml
 
 RUN sudo apt-get update \
     && rosdep update \

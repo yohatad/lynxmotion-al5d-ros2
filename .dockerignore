@@ -7,5 +7,8 @@ src/third_party
 **/*.egg-info
 src/assignment1
 src/assignment2
+**/cram_my_beginner_tutorial
+**/pr2_pick_place_exercises
+**/pr2_pick_place_pycram
 **/__pycache__
 **/*.pyc
