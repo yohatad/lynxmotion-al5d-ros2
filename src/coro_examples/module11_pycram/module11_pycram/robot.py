@@ -14,6 +14,7 @@ Lisp                               Python
 =================================  ===========================================================
 """
 
+import atexit
 import os
 
 from module11_pycram.kinematics import ARM_JOINTS
@@ -98,11 +99,22 @@ def joint_values(positions):
     return values
 
 
+def _stop_ros():
+    """End PyCRAM's ROS thread and wait for it: Python aborts if it still runs at exit."""
+    import threading
+    import rclpy
+    rclpy.try_shutdown()
+    for thread in threading.enumerate():
+        if thread.daemon and thread is not threading.current_thread():
+            thread.join(timeout=2.0)
+
+
 def make_world(gui=False):
     """Create the world with the AL5D in its home position and return ``(world, robot)``.
 
     :param gui: open PyBullet's window (needs a display; WSLg provides one)
     """
+    from pycram.config.world_conf import WorldConfig
     from pycram.datastructures.enums import WorldMode
     from pycram.process_module import ProcessModuleManager
     from pycram.world_concepts.world_object import Object
@@ -111,7 +123,12 @@ def make_world(gui=False):
 
     from module11_pycram import process_modules
 
+    atexit.register(_stop_ros)
     register_description()
+    # PyCRAM's window starts 4 m away, which makes this arm a speck. It also marks the point it
+    # looks at with a red ball of 5 cm: below the floor the ball is out of sight.
+    WorldConfig.default_camera_config = {
+        'yaw': 135, 'pitch': -15, 'dist': 0.45, 'target_position': [0.0, 0.1, -0.06]}
     world = BulletWorld(WorldMode.GUI if gui else WorldMode.DIRECT)
     try:
         robot = Object(ROBOT_NAME, Robot, urdf_path())

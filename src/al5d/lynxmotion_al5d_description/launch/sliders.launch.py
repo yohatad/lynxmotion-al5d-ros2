@@ -20,14 +20,22 @@ def generate_launch_description():
                  os.path.join(pkg, 'urdf', 'lynxmotion_al5d.xacro')]),
         value_type=str)
 
+    # joint_state_publisher_gui reads the model from a topic. This one is only for the sliders, so
+    # that they also open before the simulation does; its transforms stay out of /tf.
+    description = Node(
+        package='robot_state_publisher', executable='robot_state_publisher',
+        name='description', namespace='arm_sliders',
+        parameters=[{'robot_description': robot_description}],
+        remappings=[('/tf', '/arm_sliders/tf'), ('/tf_static', '/arm_sliders/tf_static')])
+
     sliders = Node(
         package='joint_state_publisher_gui', executable='joint_state_publisher_gui',
         name='arm_sliders', output='screen',
-        parameters=[{'robot_description': robot_description}],
-        remappings=[('joint_states', '/arm_sliders/joint_states')])
+        remappings=[('joint_states', '/arm_sliders/joint_states'),
+                    ('robot_description', '/arm_sliders/robot_description')])
 
     command = Node(
         package='lynxmotion_al5d_description', executable='slider_command',
         name='slider_command', output='screen')
 
-    return LaunchDescription([sliders, command])
+    return LaunchDescription([description, sliders, command])
