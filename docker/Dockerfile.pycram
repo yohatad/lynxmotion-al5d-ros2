@@ -2,7 +2,7 @@
 #
 #   docker compose build rpp              # the course image first
 #   docker compose --profile pycram build pycram
-#   docker compose --profile pycram run --rm pycram test           # the three tutorials' tests
+#   docker compose --profile pycram run --rm pycram test           # the two tutorials' tests
 #   docker compose --profile pycram run --rm pycram module11-pycram pick-and-place
 #
 # Same layout as a native install: ~/cram holds cram_ws/ (the meshes of the PR2 and the
@@ -52,11 +52,9 @@ RUN python3 -m venv --system-site-packages pycram_venv \
 # The tutorials
 COPY --chown=rpp:rpp src/coro_examples/module11_pycram /home/rpp/cram/ros_ws/src/coro_examples/module11_pycram
 COPY --chown=rpp:rpp src/cram_beginner_tutorial_pycram /home/rpp/cram/ros_ws/src/cram_beginner_tutorial_pycram
-COPY --chown=rpp:rpp src/pr2_pick_place_pycram /home/rpp/cram/ros_ws/src/pr2_pick_place_pycram
 RUN uv pip install --python pycram_venv/bin/python --no-deps \
        -e ros_ws/src/coro_examples/module11_pycram \
-       -e ros_ws/src/cram_beginner_tutorial_pycram \
-       -e ros_ws/src/pr2_pick_place_pycram
+       -e ros_ws/src/cram_beginner_tutorial_pycram
 
 COPY --chown=rpp:rpp scripts/entrypoint_pycram.sh /home/rpp/entrypoint_pycram.sh
 RUN chmod +x /home/rpp/entrypoint_pycram.sh

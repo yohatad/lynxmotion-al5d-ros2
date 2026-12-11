@@ -15,7 +15,6 @@ one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
 | `module11` | Python tutorial on CoraPlex (successor of CRAM) controlling the AL5D; replaces the Lisp tutorial; optional image |
 | `module11_pycram` | the Lisp CRAM tutorial of the AL5D with PyCRAM, file by file: designators, process modules, plans, failure handling; native, or the optional `pycram` image |
 | `cram_beginner_tutorial_pycram` | the CRAM beginner tutorial (turtlesim) with PyCRAM; native, or the optional `pycram` image |
-| `pr2_pick_place_pycram` | the PR2 bottle exercises of the CRAM pick-and-place tutorial with PyCRAM; native, or the optional `pycram` image |
 | `third_party/create_robot` | the Create 2 driver (cloned by the Dockerfile, `humble` branch, builds on Jazzy) |
 
 ## Quick start
@@ -64,7 +63,7 @@ without editing the installed ones, point `CORO_DATA_DIR_MODULE4` at a directory
 
 ## PyCRAM tutorials
 
-The three `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), installed next to
+The two `*_pycram` packages run on PyCRAM at commit `6fc453c5` (2025-11-04), installed next to
 the course workspace on Ubuntu 24.04 with ROS 2 Jazzy, with the CoraPlex ROS workspace
 `~/cram/cram_ws` built (it holds the PR2 and apartment meshes):
 
@@ -80,7 +79,7 @@ uv pip install --python ~/cram/pycram_venv/bin/python --exclude-newer 2025-11-05
   -r src/pycram/requirements.txt -e src/pycram pytest
 uv pip install --python ~/cram/pycram_venv/bin/python --no-deps \
   -e ~/cram/ros_ws/src/coro_examples/module11_pycram \
-  -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram -e ~/cram/ros_ws/src/pr2_pick_place_pycram
+  -e ~/cram/ros_ws/src/cram_beginner_tutorial_pycram
 ```
 
 In a new shell (after the course workspace is sourced):
@@ -89,7 +88,6 @@ In a new shell (after the course workspace is sourced):
 source ~/cram/pycram_ws/install/setup.bash && source ~/cram/pycram_venv/bin/activate
 module11-pycram pick-and-place --gui        # the AL5D in PyBullet's window
 turtle-tutorial-pycram square 2             # with ros2 run turtlesim turtlesim_node running
-pr2-pick-place-pycram 1                     # PR2 bottle exercise 1
 ```
 
 Each package's README explains its code and has exercises; `python -m pytest` in a package
@@ -99,7 +97,7 @@ The same in Docker, in an optional image (built on the course image, so build `r
 
 ```bash
 docker compose --profile pycram build pycram
-docker compose --profile pycram run --rm pycram test        # the three packages' tests
+docker compose --profile pycram run --rm pycram test        # the two packages' tests
 docker compose --profile pycram run --rm pycram module11-pycram pick-and-place
 ```
 
