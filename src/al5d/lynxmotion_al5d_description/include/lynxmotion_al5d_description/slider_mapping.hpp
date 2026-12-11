@@ -1,36 +1,16 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "lynxmotion_al5d_description/joint_ranges.hpp"
+
 namespace lynxmotion_al5d
 {
-
-/// Names and limits of the six commanded joints, in command order (as in the URDF).
-struct JointRange
-{
-  const char * name;
-  double low;
-  double high;
-};
-
-inline const std::array<JointRange, 6> & commandedJoints()
-{
-  static const std::array<JointRange, 6> joints = {{
-    {"Joint1", -3.14159, 3.14159},
-    {"Joint2", 0.0, 3.14159},
-    {"Joint3", -3.14159, 0.0},
-    {"Joint4", -1.5708, 1.5708},
-    {"Joint5", -3.14159, 3.14159},
-    {"Gripper", 0.0, 0.03175},
-  }};
-  return joints;
-}
 
 /// Turns the joint states of a slider window into arm commands.
 ///

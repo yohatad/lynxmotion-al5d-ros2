@@ -3,7 +3,7 @@
 import math
 
 from module11.kinematics import (
-    A3, A4, ARM_JOINTS, D1, forward_kinematics, gripper_joint_value,
+    A3, A4, ARM_JOINTS, D1, forward_kinematics, GRIPPER_OFFSET, gripper_joint_value,
     inverse_kinematics, JOINT_LIMITS, UnreachablePose, within_working_envelope, WristPose)
 import pytest
 
@@ -61,9 +61,13 @@ def test_elbow_is_always_bent_the_same_way():
 
 
 def test_base_angle_follows_the_target_direction():
-    assert inverse_kinematics(WristPose(0, 200, 150))[0] == pytest.approx(0.0)
-    assert inverse_kinematics(WristPose(100, 100, 150))[0] == pytest.approx(math.pi / 4)
-    assert inverse_kinematics(WristPose(-100, 100, 150))[0] == pytest.approx(-math.pi / 4)
+    # and a little further, because the gripper is 3.36 mm to the left of the base axis
+    def base(x, y):
+        return inverse_kinematics(WristPose(x, y, 150))[0] - math.asin(
+            GRIPPER_OFFSET / math.hypot(x, y))
+    assert base(0, 200) == pytest.approx(0.0)
+    assert base(100, 100) == pytest.approx(math.pi / 4)
+    assert base(-100, 100) == pytest.approx(-math.pi / 4)
 
 
 def test_gripper_pointing_down_has_its_axis_pointing_down():
@@ -71,18 +75,6 @@ def test_gripper_pointing_down_has_its_axis_pointing_down():
     for x, y, z in [(0, 200, 110), (-60, 175, 110), (60, 175, 150)]:
         joints = inverse_kinematics(WristPose(x, y, z, -180.0))
         assert math.degrees(joints[1] + joints[2] + joints[3]) == pytest.approx(-90.0, abs=1e-6)
-
-
-def test_matches_the_joint_commands_of_the_module4_program():
-    # Joint commands the C++ pickAndPlace computes for a brick at (-60, 175) with EFFECTOR 105
-    # (robot_1_config.txt): gripper pointing down 5 mm above the brick (wrist at 5 + 105 mm),
-    # brick turned by 90 degrees.
-    joints = inverse_kinematics(WristPose(-60, 175, 5 + 105, -180.0, -90.0))
-    assert joints[0] == pytest.approx(-0.33, abs=0.01)
-    assert joints[1] == pytest.approx(1.37, abs=0.01)
-    assert joints[2] == pytest.approx(-1.95, abs=0.01)
-    assert joints[3] == pytest.approx(-0.99, abs=0.01)
-    assert joints[4] == pytest.approx(0.33, abs=0.01)
 
 
 def test_working_envelope():
@@ -94,9 +86,9 @@ def test_working_envelope():
 
 def test_gripper_value_is_clamped_and_in_metres():
     assert gripper_joint_value(15) == pytest.approx(0.015)
-    assert gripper_joint_value(-5) == 0.0
+    assert gripper_joint_value(-5) == pytest.approx(0.007)
     assert gripper_joint_value(100) == pytest.approx(0.03175)
 
 
 def test_arm_lengths_match_module4():
-    assert (A3, A4, D1) == (146.0, 187.0, 70.0)
+    assert (A3, A4, D1) == (146.278, 180.709, 71.23)

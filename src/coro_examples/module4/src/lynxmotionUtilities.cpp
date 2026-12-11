@@ -544,8 +544,16 @@ bool computeJointAngles(double x, double y, double z, double pitch_angle_d, doub
     double uln_sq;
     double wri_roll_angle_d;
 
-    hum_sq = A3 * A3;
-    uln_sq = A4 * A4;
+    /* dimensions of the arm: the robots in the lab, or the arm in the simulator */
+    const bool   sim             = robotConfigurationData.simulator;
+    const double d1              = sim ? SIM_D1 : D1;
+    const double a3              = sim ? SIM_A3 : A3;
+    const double a4              = sim ? SIM_A4 : A4;
+    const double shoulder_offset = sim ? SIM_SHOULDER_OFFSET : 0;
+    const double gripper_offset  = sim ? SIM_GRIPPER_OFFSET : 0;
+
+    hum_sq = a3 * a3;
+    uln_sq = a4 * a4;
 
 
     //grip angle in radians for use in calculations
@@ -555,16 +563,21 @@ bool computeJointAngles(double x, double y, double z, double pitch_angle_d, doub
 
     // Base angle and radial distance from x,y coordinates
     // ---------------------------------------------------
-    double bas_angle_r = atan2(x, y);
+    double rdist_sq = (x * x) + (y * y) - (gripper_offset * gripper_offset);
+
+    if (rdist_sq < 0)
+        return false;             // closer to the base axis than the gripper can be
+
+    double rdist = sqrt(rdist_sq);
+
+    double bas_angle_r = atan2(x, y) + atan2(gripper_offset, rdist);
     double bas_angle_d = degrees(bas_angle_r);
 
-    double rdist = sqrt((x * x) + (y * y));
-
-    // rdist is y coordinate for the arm
-    y = (float) rdist; //BAD PRACTICE IN ORIGINAL CODE: OVERWRITING A PARAMETER! Noted by David Vernon
+    // rdist, measured from the shoulder axis, is y coordinate for the arm
+    y = (float) (rdist - shoulder_offset); //BAD PRACTICE IN ORIGINAL CODE: OVERWRITING A PARAMETER! Noted by David Vernon
 
     // Wrist position
-    double wrist_z = z - D1;
+    double wrist_z = z - d1;
     double wrist_y = y;
 
     // Shoulder to wrist distance (AKA sw)
@@ -575,7 +588,7 @@ bool computeJointAngles(double x, double y, double z, double pitch_angle_d, doub
     double a1 = atan2(wrist_z, wrist_y);  // David Vernon ... alpha in notes
 
     // s_w angle to A3
-    double a2 = (float) acos(((hum_sq - uln_sq) + s_w) / (2 * A3 * s_w_sqrt));  // David Vernon ... cast to float ... this is angle beta in notes
+    double a2 = (float) acos(((hum_sq - uln_sq) + s_w) / (2 * a3 * s_w_sqrt));  // David Vernon ... cast to float ... this is angle beta in notes
 
     // Shoulder angle
     //---------------
@@ -601,7 +614,7 @@ bool computeJointAngles(double x, double y, double z, double pitch_angle_d, doub
     /* 28 June 2020                                                                                                                        */           
 
     //double elb_angle_r = acos((hum_sq + uln_sq - s_w) / (2 * A3 * A4)); // David Vernon ... cast to float
-    double elb_angle_r = acos((s_w - hum_sq - uln_sq) / (2 * A3 * A4)); // Innocent ... calculating the supplementary angle
+    double elb_angle_r = acos((s_w - hum_sq - uln_sq) / (2 * a3 * a4)); // Innocent ... calculating the supplementary angle
     
     // If result is NAN or Infinity, the desired arm position is not possible
     if (std::isnan(elb_angle_r) || std::isinf(elb_angle_r)) 
@@ -658,6 +671,13 @@ bool computeJointAngles(double x, double y, double z, double pitch_angle_d, doub
        // should really throw an exception here because this isn't correct
        wri_roll_angle_d = roll_angle_d; // original code
        wri_roll_angle_d = roll_angle_d + 90;
+    }
+
+    if (sim) {
+       /* the wrist of the simulated arm turns the other way round, and 90 degrees each way:
+          the gripper is the same turned by 180 */
+       wri_roll_angle_d = -wri_roll_angle_d;
+       wri_roll_angle_d -= 180 * ceil((wri_roll_angle_d - 90.001) / 180);
     }
 
     joint_angles[0] = bas_angle_r;

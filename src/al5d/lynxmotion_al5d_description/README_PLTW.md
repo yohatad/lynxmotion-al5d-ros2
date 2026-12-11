@@ -1,31 +1,29 @@
-# AL5D-PLTW for your ROS 2 Jazzy / Gazebo package
+# The AL5D-PLTW model
 
-This folder holds new files for `lynxmotion_al5d_description`. Copy it **into** your package: nothing in the package is overwritten. Your original `lynxmotion_al5d.xacro` model stays as it was.
+The arm that the simulator and RViz show, made from the CAD design. The ROS 1 model, `lynxmotion_al5d.xacro`, is kept next to it but nothing loads it.
 
 ```
 lynxmotion_al5d_description/
-  urdf/lynxmotion_al5d_pltw.xacro          new robot description
+  urdf/lynxmotion_al5d_pltw.xacro          the robot description
   meshes/al5d_pltw/visual/*.dae            coloured visual meshes, one per link
   meshes/al5d_pltw/collision/*.stl         convex collision hulls, one per link
-  launch/display_pltw.launch.py            copy of display.launch.py using the PLTW model
-  launch/sim_pltw.launch.py                copy of sim.launch.py using the PLTW model
 ```
 
 Rebuild with `colcon build --packages-select lynxmotion_al5d_description`, then run:
 
 ```
-ros2 launch lynxmotion_al5d_description display_pltw.launch.py   # RViz + sliders
-ros2 launch lynxmotion_al5d_description sim_pltw.launch.py       # Gazebo + ros2_control
+ros2 launch lynxmotion_al5d_description display.launch.py   # RViz + sliders
+ros2 launch lynxmotion_al5d_description sim.launch.py       # Gazebo + ros2_control
 ```
 
-## Compatibility with your existing code
-* The joint names are the same: `Joint1`–`Joint5`, `Gripper`, `right_finger_joint`, `left_finger_joint`. `config/controllers.yaml`, `command_relay`, the sliders and the manager therefore work unchanged.
-* Axes, limits and zero pose follow the original model:
+## Joints and dimensions
+* The joint names are those of the ROS 1 model: `Joint1`–`Joint5`, `Gripper`, `right_finger_joint`, `left_finger_joint`.
+* Axes and zero pose:
   * `Joint1` turns the base about −Z.
   * `Joint2`, `Joint3` and `Joint4` pitch about +X; positive raises.
-  * `Joint5` rolls the gripper about −Y.
-  * `Gripper` is the distance between the finger pads, 0–31.75 mm (the Little Grip's 1.25″ opening).
-* Link lengths are measured from the CAD: shoulder→elbow 146.3 mm, elbow→wrist 180.7 mm, wrist pitch→wrist rotate 25.4 mm. The original model uses 146 / 181 / 40 mm.
+  * `Joint5` rolls the gripper about −Y (the other way round than in the ROS 1 model).
+  * `Gripper` is the distance between the finger pads, 7–31.75 mm (the Little Grip's 1.25″ opening).
+* Link lengths are measured from the CAD: shoulder→elbow 146.3 mm, elbow→wrist 180.7 mm, wrist pitch→wrist rotate 30.1 mm.
 * Joint limits follow the servos and the PLTW guide ("180 degrees per axis"; base 90 deg each way from centre):
   | Joint | Servo | Limits |
   |---|---|---|
@@ -34,8 +32,8 @@ ros2 launch lynxmotion_al5d_description sim_pltw.launch.py       # Gazebo + ros2
   | Joint3 elbow | HS-755HB | -165 to 0 deg (past -165 the upper-arm and forearm brackets jam) |
   | Joint4 wrist pitch | HS-645MG | -90 to +90 deg |
   | Joint5 wrist rotate | HS-225MG | -90 to +90 deg |
-  | Gripper | HS-422 | 0 to 31.75 mm between the pads |
-  These are narrower than your original `lynxmotion_al5d.xacro` and `slider_mapping.hpp` (+-180 deg on Joint1/Joint5, -180 deg on Joint3); Gazebo stops the PLTW model at the limits above.
+  | Gripper | HS-422 | 7 to 31.75 mm between the pads |
+  The sliders and `command_relay` stay just inside these limits.
 * In the zero pose the arm is stretched out horizontally along +Y. The pose in the CAD file is `Joint2=1.168, Joint3=-2.040, Joint4=0.872` rad.
 
 ## Links and materials

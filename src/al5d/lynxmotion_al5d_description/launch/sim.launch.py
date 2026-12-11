@@ -51,7 +51,7 @@ def _gz_sim(context):
 
 def generate_launch_description():
     pkg = get_package_share_directory('lynxmotion_al5d_description')
-    xacro_file = os.path.join(pkg, 'urdf', 'lynxmotion_al5d.xacro')
+    xacro_file = os.path.join(pkg, 'urdf', 'lynxmotion_al5d_pltw.xacro')
 
     robot_description = ParameterValue(
         Command([

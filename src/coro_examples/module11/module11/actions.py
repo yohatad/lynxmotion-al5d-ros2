@@ -33,10 +33,10 @@ from coraplex.robot_plans.actions.base import GoalAction, SequentialAction
 from module11.kinematics import (
     ARM_JOINTS, GRIPPER_CLOSED, gripper_joint_value, GRIPPER_LENGTH, GRIPPER_OPEN,
     inverse_kinematics, UnreachablePose, within_working_envelope, WristPose)
-from module11.motions import joint_goal
+from module11.motions import GRIPPER_TOLERANCE, joint_goal
 
 #: Height above the object at which the gripper is lowered for a grasp (mm)
-GRASP_HEIGHT = 5.0
+GRASP_HEIGHT = 1.0
 #: Distance above the grasp pose of the approach and depart poses (mm)
 APPROACH_DISTANCE = 40.0
 
@@ -46,13 +46,14 @@ class SetGripperDistanceAction(GoalAction):
     """Open or close the gripper until the fingers are ``distance`` mm apart."""
 
     distance: float
-    """Distance between the finger tips in millimetres (0 to 31.75)."""
+    """Distance between the finger tips in millimetres (7 to 31.75)."""
 
     def steps(self):
         return [self]
 
     def create_goal(self):
-        return joint_goal(self.world, ['Gripper'], [gripper_joint_value(self.distance)])
+        return joint_goal(self.world, ['Gripper'], [gripper_joint_value(self.distance)],
+                          GRIPPER_TOLERANCE)
 
 
 @dataclass(eq=False, repr=False)

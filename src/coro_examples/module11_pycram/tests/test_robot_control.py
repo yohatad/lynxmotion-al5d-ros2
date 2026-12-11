@@ -19,7 +19,7 @@ def test_pitch_and_yaw_come_back_exactly(pitch, yaw):
 @pytest.mark.parametrize('x, y, z, pitch, yaw', [
     (0.0, 0.2, 0.1, math.pi, 0.0),          # gripper down
     (-0.06, 0.175, 0.095, math.pi, math.pi / 2),
-    (0.0, 0.187, 0.216, 0.0, 0.0),          # gripper up
+    (0.0, 0.187, 0.220, 0.0, 0.0),          # gripper up
     (0.0, 0.187, 0.040, math.pi / 2, math.pi / 2),  # sideways
 ])
 def test_same_joints_as_module4_kinematics(x, y, z, pitch, yaw):

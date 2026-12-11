@@ -29,15 +29,15 @@ from module11_pycram.robot_control import wrist_pose
 OBJECT = (0.0, 0.187, 0.0)
 OBJECT_THETA = math.pi / 2
 #: Where the gripper is shown off: the wrist above the base, at shoulder height plus the upper arm
-EXAMPLE = (0.0, 0.187, 0.216)
+EXAMPLE = (0.0, 0.187, 0.220)
 #: Wrist height of the slide along x. The Lisp demo slid at 0.216 m, where a gripper pointing
 #: straight down needs Joint4 = -90.5 to -91 degrees, just past its limit: the Lisp inverse
-#: kinematics did not check the limits and the arm stopped at them. Up to 0.213 m the whole
+#: kinematics did not check the limits and the arm stopped at them. Up to 0.216 m the whole
 #: slide is within the limits.
 SLIDE_Z = 0.210
 #: How far the brick is slid along x, and the tray it is dropped into
 SIDE_X = 0.100
-TRAY = (0.150, 0.100, 0.100)
+TRAY = (0.150, 0.100, 0.090)
 #: Approach from 5 cm above the brick in steps of 2 mm
 APPROACH = 0.050
 DELTA = 0.002

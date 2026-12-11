@@ -17,7 +17,7 @@ def generate_launch_description():
     pkg = get_package_share_directory('lynxmotion_al5d_description')
     robot_description = ParameterValue(
         Command([FindExecutable(name='xacro'), ' ',
-                 os.path.join(pkg, 'urdf', 'lynxmotion_al5d.xacro')]),
+                 os.path.join(pkg, 'urdf', 'lynxmotion_al5d_pltw.xacro')]),
         value_type=str)
 
     # joint_state_publisher_gui reads the model from a topic. This one is only for the sliders, so

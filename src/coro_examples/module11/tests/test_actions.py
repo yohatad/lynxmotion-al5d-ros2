@@ -50,11 +50,13 @@ def test_move_wrist_reaches_the_joint_targets(arm):
         pytest.approx((0.0, 200.0, 150.0), abs=1.0)
 
 
-@pytest.mark.parametrize('distance_mm', [0.0, 15.0, 30.0])
-def test_gripper_distance_is_reached_precisely(arm, distance_mm):
+@pytest.mark.parametrize('distance_mm, reached_mm', [
+    (0.0, 7.0),         # the jaws of this gripper stop 7 mm apart
+    (15.0, 15.0), (30.0, 30.0)])
+def test_gripper_distance_is_reached_precisely(arm, distance_mm, reached_mm):
     world, _ = arm
     run(SetGripperDistanceAction(distance_mm), arm)
-    assert joint_positions(world)['Gripper'] == pytest.approx(distance_mm / 1000.0, abs=1.5e-3)
+    assert joint_positions(world)['Gripper'] == pytest.approx(reached_mm / 1000.0, abs=1.5e-3)
 
 
 def test_fingers_follow_the_gripper_joint(arm):
@@ -117,7 +119,7 @@ def test_pick_and_place_runs_as_a_plan(arm):
     positions = joint_positions(world)
     # last step of a place: the arm is above the destination (base turned right) and the gripper
     # is open
-    assert positions['Joint1'] == pytest.approx(0.33, abs=0.01)
+    assert positions['Joint1'] == pytest.approx(0.348, abs=0.01)
     assert positions['Gripper'] == pytest.approx(GRIPPER_OPEN / 1000.0, abs=1.5e-3)
 
 
