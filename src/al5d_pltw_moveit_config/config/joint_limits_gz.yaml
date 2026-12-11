@@ -1,0 +1,70 @@
+# Gazebo only (gazebo.launch.py): joint_limits.yaml plus position limits a little inside the URDF's.
+# In gz sim (DART), a position-commanded joint that is sent exactly onto its limit can stay stuck
+# there, often until another joint moves (tested: Gripper at 7.0 mm, Joint4 at +90 deg, the fingers
+# at 0; report section 12).
+# With these bounds MoveIt never plans to a limit: margin 0.001 rad (0.057 deg) on the revolute
+# joints and 0.05 mm on Gripper. Goals outside them, such as the named states home (Joint2 = Joint3
+# = 0) and closed/open (7.0 / 31.75 mm), are clamped by MoveIt with the WARN "... Assuming
+# minimum/maximum bounds instead". The mock-hardware demo keeps joint_limits.yaml (URDF limits).
+default_velocity_scaling_factor: 0.3
+default_acceleration_scaling_factor: 0.3
+
+joint_limits:
+  Joint1:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.569795    # URDF -1.570795
+    max_position: 1.569795    # URDF 1.570795
+  Joint2:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: 0.001    # URDF 0
+    max_position: 3.14059    # URDF 3.14159
+  Joint3:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -2.878791    # URDF -2.879791
+    max_position: -0.001    # URDF 0
+  Joint4:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.569795    # URDF -1.570795
+    max_position: 1.569795    # URDF 1.570795
+  Joint5:
+    has_velocity_limits: true
+    max_velocity: 3.0
+    has_acceleration_limits: true
+    max_acceleration: 5.0
+    has_position_limits: true
+    min_position: -1.569795    # URDF -1.570795
+    max_position: 1.569795    # URDF 1.570795
+  Gripper:
+    has_velocity_limits: true
+    max_velocity: 0.1
+    has_acceleration_limits: true
+    max_acceleration: 0.5
+    has_position_limits: true
+    min_position: 0.00705    # URDF 0.007
+    max_position: 0.0317    # URDF 0.03175
+  left_finger_joint:
+    has_velocity_limits: true
+    max_velocity: 0.1
+    has_acceleration_limits: true
+    max_acceleration: 0.5
+  right_finger_joint:
+    has_velocity_limits: true
+    max_velocity: 0.1
+    has_acceleration_limits: true
+    max_acceleration: 0.5

@@ -1,0 +1,11 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: lynxmotion_al5d_description
+    relative_path: urdf/lynxmotion_al5d_pltw.xacro
+    xacro_args: "use_sim:=false"
+  srdf:
+    relative_path: config/lynxmotion_al5d.srdf
+  package_settings:
+    author_name: yoha
+    author_email: yohatad123@gmail.com
+    generated_timestamp: 1796688000

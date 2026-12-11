@@ -1,0 +1,9 @@
+<library path="al5d_clamp_start_state_bounds">
+  <class name="al5d_moveit_tools/ClampStartStateBounds" type="al5d_moveit_tools::ClampStartStateBounds"
+         base_class_type="planning_interface::PlanningRequestAdapter">
+    <description>
+      Moves start state joint positions that are outside their bounds by at most
+      clamp_start_state_bounds.max_error onto the bound. Put it before CheckStartStateBounds.
+    </description>
+  </class>
+</library>

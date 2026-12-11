@@ -1,0 +1,289 @@
+<?xml version="1.0"?>
+<!-- Lynxmotion AL5D-PLTW: AL5D with the medium duty wrist rotate (ASB-26 + HS-225MG) and Little Grip (LG-NS + HS-422).
+     Generated from the CAD (AL5D_2017_12_17.STEP + grip assembly.STEP + ASB-26Ver3.STEP).
+     Meshes rebuilt 2026-12-08 from AL5D_PLTW_light_v2.sc (simplified servos/screws, no SSC-32 board,
+     fixed Little Grip linkage); Joint5 moved 4.697 mm out to match; finger travel limited to the CAD stop;
+     joint friction/damping lowered so Gazebo can move every joint. Masses/inertias unchanged.
+     Drop-in for lynxmotion_al5d_description: same joint names, axes, zero pose and ros2_control interface as lynxmotion_al5d.xacro.
+     Zero pose = arm stretched out horizontally along +Y; the CAD pose is
+     Joint2=1.1681 Joint3=-2.0403 Joint4=0.8721 rad. -->
+<robot name="lynxmotion_al5d" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="use_sim" default="false"/>
+  <xacro:arg name="controllers_file" default="$(find lynxmotion_al5d_description)/config/controllers.yaml"/>
+  <xacro:arg name="camera_update_rate" default="1.0"/>
+  <xacro:arg name="camera_topic" default="/lynxmotion_al5d/external_vision/image_raw"/>
+
+  <xacro:property name="PI" value="3.14159"/>
+  <xacro:property name="gripper_open" value="0.03175"/>   <!-- 1.25 in, Little Grip maximum opening -->
+  <xacro:property name="gripper_min" value="0.007"/>      <!-- fingers stop at 7 mm apart in the CAD (12.375 mm travel each) -->
+
+  <link name="world"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/base_link.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/base_link.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.00262442 -0.0439066 0.0231745" rpy="0 0 0"/>
+      <mass value="0.24369"/>
+      <inertia ixx="7.6801e-04" ixy="-4.0240e-05" ixz="6.5021e-08" iyy="1.9607e-04" iyz="-9.0725e-05" izz="8.5679e-04"/>
+    </inertial>
+  </link>
+  <link name="turntable">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/turntable.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/turntable.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00873672 -0.00555402 0.0195682" rpy="0 0 0"/>
+      <mass value="0.20160"/>
+      <inertia ixx="1.0799e-04" ixy="3.1713e-06" ixz="-4.0131e-07" iyy="9.0598e-05" iyz="-6.9434e-07" izz="1.5098e-04"/>
+    </inertial>
+  </link>
+  <link name="upper_arm">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/upper_arm.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/upper_arm.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00276407 0.0674525 5.48507e-07" rpy="0 0 0"/>
+      <mass value="0.06173"/>
+      <inertia ixx="1.6649e-04" ixy="-2.1610e-05" ixz="6.1772e-10" iyy="6.7585e-05" iyz="1.8690e-09" izz="2.2781e-04"/>
+    </inertial>
+  </link>
+  <link name="forearm">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/forearm.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/forearm.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00523992 0.0561016 0.00291177" rpy="0 0 0"/>
+      <mass value="0.25754"/>
+      <inertia ixx="1.9845e-03" ixy="3.5536e-06" ixz="-1.5871e-06" iyy="6.4624e-05" iyz="2.1510e-06" izz="2.0103e-03"/>
+    </inertial>
+  </link>
+  <link name="wrist_rotate">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/wrist_rotate.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/wrist_rotate.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.00341263 0.035574 1.21342e-06" rpy="0 0 0"/>
+      <mass value="0.05248"/>
+      <inertia ixx="1.3982e-05" ixy="-1.1315e-06" ixz="-1.0824e-10" iyy="1.6151e-05" iyz="-9.2658e-10" izz="2.6872e-05"/>
+    </inertial>
+  </link>
+  <link name="gripper">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/gripper.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/gripper.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.00751986 0.0483186 -0.0119743" rpy="0 0 0"/>
+      <mass value="0.05885"/>
+      <inertia ixx="1.2416e-05" ixy="1.5598e-07" ixz="-2.2607e-06" iyy="2.0915e-05" iyz="2.9403e-07" izz="1.3465e-05"/>
+    </inertial>
+  </link>
+  <link name="left_finger">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/left_finger.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/left_finger.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.0198819 0.0717897 0.00053077" rpy="0 0 0"/>
+      <mass value="0.00570"/>
+      <inertia ixx="6.9879e-07" ixy="6.9443e-08" ixz="-1.0045e-08" iyy="2.2805e-07" iyz="6.9257e-08" izz="5.7648e-07"/>
+    </inertial>
+  </link>
+  <link name="right_finger">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/visual/right_finger.dae"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://lynxmotion_al5d_description/meshes/al5d_pltw/collision/right_finger.stl"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="-0.0198809 0.0718106 0.00053062" rpy="0 0 0"/>
+      <mass value="0.00570"/>
+      <inertia ixx="6.9325e-07" ixy="-6.9032e-08" ixz="1.0038e-08" iyy="2.2806e-07" iyz="6.7953e-08" izz="5.7094e-07"/>
+    </inertial>
+  </link>
+
+  <!-- Dummy link carrying the gripper opening (distance between the finger pads), as in the original model -->
+  <link name="gripper_mov">
+    <inertial><mass value="0.001"/><inertia ixx="1e-8" ixy="0" ixz="0" iyy="1e-8" iyz="0" izz="1e-8"/></inertial>
+  </link>
+
+  <link name="camera_link">
+    <inertial><mass value="0.0005"/><inertia ixx="1e-9" ixy="0" ixz="0" iyy="1e-9" iyz="0" izz="1e-9"/></inertial>
+  </link>
+
+  <joint name="world_to_robot" type="fixed">
+    <parent link="world"/><child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <joint name="camera_joint" type="fixed">
+    <parent link="world"/><child link="camera_link"/>
+    <origin xyz="0 0.17 0.25"/>
+  </joint>
+
+  <!-- Base rotate (HS-485HB) -->
+  <joint name="Joint1" type="revolute">
+    <parent link="base_link"/><child link="turntable"/>
+    <origin xyz="-0 -0 0.0485" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <!-- HS-485HB: 90 deg each way from centre (PLTW guide A5, "180 degrees per axis") -->
+    <limit effort="0.59" velocity="3" lower="${-PI/2}" upper="${PI/2}"/>
+    <dynamics damping="0.15" friction="0.05"/>
+  </joint>
+
+  <!-- Shoulder (HS-805BB) -->
+  <joint name="Joint2" type="revolute">
+    <parent link="turntable"/><child link="upper_arm"/>
+    <origin xyz="0 0.01194 0.02273" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="2.42" velocity="3" lower="0" upper="${PI}"/>
+    <dynamics damping="1.0" friction="0.8"/>
+  </joint>
+
+  <!-- Elbow (HS-755HB) -->
+  <joint name="Joint3" type="revolute">
+    <parent link="upper_arm"/><child link="forearm"/>
+    <origin xyz="0 0.146278 -1.52442e-17" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <!-- HS-755HB covers 180 deg, but past -165 deg the upper-arm and forearm brackets jam (collision sweep) -->
+    <limit effort="1.29" velocity="3" lower="${-165*PI/180}" upper="0"/>
+    <dynamics damping="0.3" friction="0.1"/>
+  </joint>
+
+  <!-- Wrist pitch (HS-645MG) -->
+  <joint name="Joint4" type="revolute">
+    <parent link="forearm"/><child link="wrist_rotate"/>
+    <origin xyz="0 0.180709 -2.93802e-18" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="0.94" velocity="3" lower="${-PI/2}" upper="${PI/2}"/>
+    <dynamics damping="0.25" friction="0.05"/>
+  </joint>
+
+  <!-- Wrist rotate (HS-225MG in ASB-26) -->
+  <joint name="Joint5" type="revolute">
+    <parent link="wrist_rotate"/><child link="gripper"/>
+    <origin xyz="-0.00336 0.030107 0" rpy="0 0 0"/>
+    <axis xyz="0 -1 0"/>
+    <!-- HS-225MG: 90 deg each way from centre -->
+    <limit effort="0.47" velocity="3" lower="${-PI/2}" upper="${PI/2}"/>
+    <dynamics damping="0.1" friction="0.05"/>
+  </joint>
+
+  <!-- Little Grip fingers (HS-422). Finger joint = how far each finger has closed from fully open. -->
+  <joint name="right_finger_joint" type="prismatic">
+    <parent link="gripper"/><child link="right_finger"/>
+    <origin xyz="-0.002525 0 0" rpy="0 0 0"/>
+    <axis xyz="1 0 0"/>
+    <limit effort="1.0" velocity="0.1" lower="0" upper="${(gripper_open-gripper_min)/2}"/>
+    <xacro:unless value="$(arg use_sim)">
+      <mimic joint="Gripper" multiplier="-0.5" offset="${gripper_open/2}"/>
+    </xacro:unless>
+    <dynamics damping="1.0" friction="0.16"/>
+  </joint>
+
+  <joint name="left_finger_joint" type="prismatic">
+    <parent link="gripper"/><child link="left_finger"/>
+    <origin xyz="0.002525 0 0" rpy="0 0 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit effort="1.0" velocity="0.1" lower="0" upper="${(gripper_open-gripper_min)/2}"/>
+    <xacro:unless value="$(arg use_sim)">
+      <mimic joint="Gripper" multiplier="-0.5" offset="${gripper_open/2}"/>
+    </xacro:unless>
+    <dynamics damping="1.0" friction="0.16"/>
+  </joint>
+
+  <joint name="Gripper" type="prismatic">
+    <parent link="gripper"/><child link="gripper_mov"/>
+    <origin xyz="0 0.06 0"/>
+    <axis xyz="-1 0 0"/>
+    <limit lower="${gripper_min}" upper="${gripper_open}" effort="10" velocity="0.1"/>
+    <dynamics damping="5.0"/>
+  </joint>
+
+  <!-- Grippy finger pads -->
+  <gazebo reference="left_finger"><mu1>1.5</mu1><mu2>1.5</mu2><kp>1e6</kp><kd>1.0</kd></gazebo>
+  <gazebo reference="right_finger"><mu1>1.5</mu1><mu2>1.5</mu2><kp>1e6</kp><kd>1.0</kd></gazebo>
+
+  <!-- ===================== ros2_control (Gazebo gz sim) ===================== -->
+  <xacro:macro name="position_joint" params="name initial">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">${initial}</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+
+  <ros2_control name="lynxmotion_al5d_system" type="system">
+    <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+    <xacro:position_joint name="Joint1" initial="0.0"/>
+    <xacro:position_joint name="Joint2" initial="1.57"/>
+    <xacro:position_joint name="Joint3" initial="-1.57"/>
+    <xacro:position_joint name="Joint4" initial="0.0"/>
+    <xacro:position_joint name="Joint5" initial="0.0"/>
+    <xacro:position_joint name="Gripper" initial="${gripper_open}"/>
+    <xacro:position_joint name="right_finger_joint" initial="0.0"/>
+    <xacro:position_joint name="left_finger_joint" initial="0.0"/>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(arg controllers_file)</parameters>
+      <ros><namespace>/lynxmotion_al5d</namespace></ros>
+      <robot_param_node>robot_state_publisher</robot_param_node>
+    </plugin>
+  </gazebo>
+
+  <!-- Overhead camera (unchanged) -->
+  <gazebo reference="camera_link">
+    <sensor name="external_camera" type="camera">
+      <always_on>true</always_on>
+      <update_rate>$(arg camera_update_rate)</update_rate>
+      <topic>$(arg camera_topic)</topic>
+      <pose>0 0 0 3.1415 1.5708 -1.5708</pose>
+      <camera name="camera_top">
+        <horizontal_fov>1.2</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.01</near><far>0.3</far></clip>
+      </camera>
+    </sensor>
+  </gazebo>
+</robot>

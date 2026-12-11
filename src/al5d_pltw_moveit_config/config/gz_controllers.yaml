@@ -1,0 +1,79 @@
+# ros2_control controllers for MoveIt in Gazebo (gazebo.launch.py). Passed to the unchanged
+# lynxmotion_al5d_pltw.xacro as controllers_file:=..., so gz_ros2_control loads it instead of
+# lynxmotion_al5d_description/config/controllers.yaml (ForwardCommandController for sim_pltw.launch.py).
+# Everything lives in /lynxmotion_al5d, like the original sim.
+#
+#   arm_controller      JointTrajectoryController, Joint1..Joint5     <- MoveIt
+#   gripper_controller  JointTrajectoryController, Gripper            <- MoveIt
+#   finger_controller   ForwardCommandController, the two fingers     <- gz_finger_relay (from Gripper)
+/lynxmotion_al5d:
+  controller_manager:
+    ros__parameters:
+      update_rate: 1000  # Hz (matches the 1 ms simulation step)
+      use_sim_time: true
+
+      joint_state_broadcaster:
+        type: joint_state_broadcaster/JointStateBroadcaster
+
+      arm_controller:
+        type: joint_trajectory_controller/JointTrajectoryController
+
+      gripper_controller:
+        type: joint_trajectory_controller/JointTrajectoryController
+
+      finger_controller:
+        type: forward_command_controller/ForwardCommandController
+
+  joint_state_broadcaster:
+    ros__parameters:
+      use_sim_time: true
+
+  arm_controller:
+    ros__parameters:
+      use_sim_time: true
+      joints:
+        - Joint1
+        - Joint2
+        - Joint3
+        - Joint4
+        - Joint5
+      command_interfaces:
+        - position
+      state_interfaces:
+        - position
+        - velocity
+      allow_nonzero_velocity_at_trajectory_end: true
+      constraints:
+        stopped_velocity_tolerance: 0.05
+        goal_time: 1.0             # s (sim time) after the trajectory's end to get within the goal tolerances
+        # goal: rad (0.29 deg). With 0.02 the controller reported success while a joint was still
+        # 0.9 deg away (sim slowed by RViz). trajectory 0 = path error not checked.
+        Joint1: {trajectory: 0.0, goal: 0.005}
+        Joint2: {trajectory: 0.0, goal: 0.005}
+        Joint3: {trajectory: 0.0, goal: 0.005}
+        Joint4: {trajectory: 0.0, goal: 0.005}
+        Joint5: {trajectory: 0.0, goal: 0.005}
+
+  gripper_controller:
+    ros__parameters:
+      use_sim_time: true
+      joints:
+        - Gripper
+      command_interfaces:
+        - position
+      state_interfaces:
+        - position
+        - velocity
+      allow_nonzero_velocity_at_trajectory_end: true
+      constraints:
+        stopped_velocity_tolerance: 0.01
+        goal_time: 1.0
+        Gripper: {trajectory: 0.0, goal: 0.0005}   # m
+
+  finger_controller:
+    ros__parameters:
+      use_sim_time: true
+      joints:                      # this order is gz_finger_relay's finger_joints
+        - right_finger_joint
+        - left_finger_joint
+      interface_name: position
