@@ -9,8 +9,8 @@ import importlib.util
 import pytest
 
 #: Test files that need PyCRAM
-PYCRAM_TESTS = ('test_actions.py', 'test_designators.py', 'test_plans.py', 'test_real_robot.py',
-                'test_robot_control.py')
+PYCRAM_TESTS = ('test_actions.py', 'test_designators.py', 'test_gazebo.py', 'test_plans.py',
+                'test_real_robot.py', 'test_robot_control.py')
 
 _HAS_PYCRAM = importlib.util.find_spec('pycram') is not None
 

@@ -43,10 +43,13 @@ joint values to `/lynxmotion_al5d/joints_positions/commands` and wait on
 
 ```bash
 ros2 launch lynxmotion_al5d_description sim.launch.py      # in another terminal
-module11-pycram pick-and-place --real --gui
+ros2 run lynxmotion_al5d_description spawn_brick -c red -x -0.06 -y 0.175 -Y 1.5708
+module11-pycram pick-and-place --real
 ```
 
-The world model follows the arm, so with `--gui` you see in PyBullet what Gazebo does.
+The second command puts a brick in Gazebo where the plan picks it up (`-Y` is the angle in radians);
+without it the arm moves with an empty gripper. With `--gui`, PyBullet's window shows the world model,
+which follows the arm.
 
 ## Files
 
@@ -173,8 +176,10 @@ Lisp version slept three seconds.
   limits. The demo here slides at 0.210 m (`SLIDE_Z`).
 * **Gripper tolerance.** The gripper's whole range is 32 mm, so "arrived" uses 1 mm for it and
   0.02 rad for the arm joints.
-* **The demo never takes the brick.** As in Lisp, the gripper closes after steps 1 and 7, both
-  times 5 cm above the brick.
+* **The demo never takes the brick, except in Gazebo.** As in Lisp, the gripper closes after steps 1
+  and 7, both times 5 cm above the brick. If there is a brick at (0, 187) mm in Gazebo, the closed
+  fingers (15 mm) are pushed over it (15.8 mm) in step 2 and carry it until they open in step 4: it
+  falls about 12 cm to the side. The world model has no physics, so its brick stays where it was.
 
 ## Tests
 
@@ -182,6 +187,7 @@ Lisp version slept three seconds.
 cd ~/cram/ros_ws/src/coro_examples/module11_pycram && python -m pytest
 ```
 
-37 tests in a few seconds: kinematics, designators, actions and plans in a headless world
-model, and the real process module against a fake arm on the ROS 2 topics. Without PyCRAM only
-the kinematics tests are collected.
+41 tests in about a minute: kinematics, designators, actions and plans in a headless world model,
+the real process module against a fake arm on the ROS 2 topics, and `--real` with real bricks in a
+headless Gazebo (`tests/test_gazebo.py`; `-k "not gazebo"` leaves it out, then it takes seconds).
+Without PyCRAM only the kinematics tests are collected.
