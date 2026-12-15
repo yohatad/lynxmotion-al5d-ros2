@@ -49,8 +49,16 @@ tests/                   kinematics, actions and bridge tests
 
 ## Running it
 
-CoraPlex is large, so it has its own image (Section "Installation" of the manual lists the
-manual alternative):
+CoraPlex is large, so it is installed separately. With the Setup Guide's installation, after
+`rpp-install-coraplex`:
+
+```bash
+coraplex                              # turn on CoraPlex in this terminal
+module11-pick-and-place               # pick and place in the CoraPlex world
+module11-pick-and-place --simulator   # the same in Gazebo, if sim.launch.py is running
+```
+
+From the repository, in its own Docker image:
 
 ```bash
 docker compose build rpp
@@ -145,8 +153,7 @@ report the arm there. This is what the process module of the Lisp tutorial did.
 
 * **Joint limits.** The gripper cannot point straight down when the wrist is higher than about 200 mm:
   the wrist pitch would exceed its limit of 90 degrees. `inverse_kinematics` raises `UnreachablePose`
-  with the joint and the angle it would need. (The C++ inverse kinematics of module 4 does not check
-  this; the simulator silently stops at the limit.)
+  with the joint and the angle it would need.
 * **Brick orientation.** The gripper roll is the negative of the brick orientation `phi`, as in the
   commands the module 4 program sends.
 * **Plan building and execution are separate.** CoraPlex compiles the whole statechart first, then
