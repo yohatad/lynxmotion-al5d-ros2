@@ -152,8 +152,6 @@ Same through `docker compose run --rm test`.
 
 * Physical robot access from Docker on Windows is untested (see above).
 * `module11` is a rewrite, not a port: the Lisp CRAM it was written for is archived. It is now a Python tutorial on CoraPlex (see `src/coro_examples/module11/README.md`), in its own optional image (`docker compose --profile cram ...`), because CoraPlex adds several GB of dependencies.
-* The `pycram` image (`docker/Dockerfile.pycram`) has not been built yet; the PyCRAM tutorials are
-  tested on a native install only.
 * `robotCameraModelDataSimulator` of module 5 was already disabled in the original build and is not shipped.
 
 ## GPU rendering (NVIDIA, optional)
