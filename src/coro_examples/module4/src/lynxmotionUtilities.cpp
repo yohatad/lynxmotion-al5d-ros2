@@ -475,11 +475,14 @@ bool move(Frame T5) {
 
       //gotoPose((float) px, (float) py, (float) pz, (float) pitch, (float) roll);
 
-      computeJointAngles(px, py, pz, pitch, roll, jointAngles);
+      if (!computeJointAngles(px, py, pz, pitch, roll, jointAngles)) {
 
-      setJointAngles(jointAngles);
+         printf("move(): pose not achievable: the wrist cannot reach (%.0f, %.0f, %.0f) mm\n", px, py, pz);
 
-      return true;
+         return false;
+      }
+
+      return setJointAngles(jointAngles); // false if a joint cannot turn that far
    }
    else {
 
@@ -781,6 +784,11 @@ bool setJointAngles(double joint_angles[]) {
  
    if (robotConfigurationData.simulator) {
 
+      if (!limitToSimulatorJoints(joint_angles)) {
+         printf("setJointAngles() error: not a valid pose for this robot\n");
+         return false;
+      }
+
       /* copy joint angles to the globally-accessible structure so that they can be used when constucting the topic message in the grasp() function */
 
       for (int i=0; i<5; i++) {
@@ -817,9 +825,39 @@ bool setJointAngles(double joint_angles[]) {
    }
 }
 
+/* limitToSimulatorJoints()
+
+   Keep the joint angles within the limits of the arm in the simulator 
+
+   Returns false if a joint would have to turn more than JOINT_TOLERANCE past its limit
+
+*/
+
+bool limitToSimulatorJoints(double joint_angles[]) {
+
+    const double limits[5][2] = SIM_JOINT_LIMITS;
+    bool valid = true;
+
+    for (int i=0; i<5; i++) {
+       const double angle = degrees(joint_angles[i]);
+
+       if (angle >= limits[i][0] - JOINT_TOLERANCE && angle <= limits[i][1] + JOINT_TOLERANCE) {
+          joint_angles[i] = MAX(radians(limits[i][0]), MIN(radians(limits[i][1]), joint_angles[i]));
+       }
+       else {
+          printf("joint %d cannot turn to %.1f degrees: its range is %.0f to %.0f\n", i+1, angle, limits[i][0], limits[i][1]);
+          valid = false;
+       }
+    }
+
+    return valid;
+}
+
 /* computeServoPositions()
    
    Transform from joint angles to servo position values
+
+   Returns false if a servo would have to turn more than JOINT_TOLERANCE past what the servo controller can do
  
    David Vernon
    28 June 2020
@@ -879,7 +917,25 @@ bool computeServoPositions(double joint_angles[], int positions[]) {
        printf("\n");
     }
 
-    return true;  
+    bool valid = true;
+
+    for (i=0; i<5; i++) {
+       const double tolerance = JOINT_TOLERANCE * robotConfigurationData.degree[i];
+
+       if (positions[i] >= SERVO_MIN_PW - tolerance && positions[i] <= SERVO_MAX_PW + tolerance) {
+          positions[i] = MAX(SERVO_MIN_PW, MIN(SERVO_MAX_PW, positions[i]));
+       }
+       else {
+          printf("joint %d cannot turn to %.1f degrees: its servo would need a pulse of %d us, outside %d to %d\n",
+                 i+1, degrees(joint_angles[i]), positions[i], SERVO_MIN_PW, SERVO_MAX_PW);
+          if (i == 4) {
+             printf("the gripper holds an object the same way when it is turned by 180 degrees: try that orientation\n");
+          }
+          valid = false;
+       }
+    }
+
+    return valid;
 }
 
 void grasp(int d) { // d is distance between finger tips:  0 <= d <= 30 mm

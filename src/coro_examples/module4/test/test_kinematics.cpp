@@ -1,6 +1,7 @@
 // Inverse kinematics, servo mapping and configuration parsing of the Lynxmotion AL5D utilities.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -230,4 +231,71 @@ TEST(ServoMapping, ServoPositionsMoveWithTheJointAngle)
   for (int i = 1; i < 5; ++i) {
     EXPECT_EQ(after[i], before[i]) << "servo " << i << " must not move";
   }
+}
+
+// A real robot whose servo commands go nowhere
+void useRobotWithoutArm(int number)
+{
+  const std::string path = dataFile("robot_" + std::to_string(number) + "_config.txt");
+  char filename[MAX_FILENAME_LENGTH];
+  std::strncpy(filename, path.c_str(), sizeof(filename) - 1);
+  filename[sizeof(filename) - 1] = '\0';
+  readRobotConfigurationData(filename);
+  std::strcpy(robotConfigurationData.com, "/dev/null");
+}
+
+// Wrist above (x, y) mm, gripper pointing down and turned by phi degrees
+Frame gripperDown(float x, float y, float z, float phi)
+{
+  return trans(x, y, z) * rotz(phi) * roty(180.0);
+}
+
+TEST(JointRange, ServoPositionsOutsideTheRangeOfTheServosAreRejected)
+{
+  useRobotWithoutArm(1);
+  // robot 1 at 10 us per degree: the base turns from -98 to 102 degrees, the wrist from -103 to 97;
+  // up to 2 degrees more are cut off
+  const struct { int joint; double angle; bool valid; } cases[] = {
+    {0, -97, true}, {0, -99, true}, {0, -101, false}, {0, 103, true}, {0, 105, false},
+    {4, -104, true}, {4, -106, false}, {4, 98, true}, {4, 100, false}};
+  for (const auto & c : cases) {
+    double q[5] = {0.0, 1.57, -1.57, 0.0, 0.0};
+    int positions[6] = {};
+    q[c.joint] = radians(c.angle);
+    EXPECT_EQ(computeServoPositions(q, positions), c.valid)
+      << "joint " << c.joint + 1 << " at " << c.angle << " degrees: " << positions[c.joint] << " us";
+    if (c.valid) {
+      EXPECT_GE(positions[c.joint], SERVO_MIN_PW);
+      EXPECT_LE(positions[c.joint], SERVO_MAX_PW);
+    }
+  }
+}
+
+TEST(JointRange, TheSimulatedArmHasTheLimitsOfItsModel)
+{
+  double home[5] = {0.0, M_PI / 2, -M_PI / 2, 0.0, 0.0};
+  EXPECT_TRUE(limitToSimulatorJoints(home));
+  const double limits[5][2] = SIM_JOINT_LIMITS;
+  for (int i = 0; i < 5; ++i) {
+    for (int end = 0; end < 2; ++end) {
+      double q[5];
+      std::copy(home, home + 5, q);
+      const double beyond = end == 0 ? -1.0 : 1.0;
+      q[i] = radians(limits[i][end] + beyond);          // a little too far: stops at the limit
+      EXPECT_TRUE(limitToSimulatorJoints(q)) << "joint " << i + 1;
+      EXPECT_NEAR(degrees(q[i]), limits[i][end], 1e-9) << "joint " << i + 1;
+      q[i] = radians(limits[i][end] + 3 * beyond);
+      EXPECT_FALSE(limitToSimulatorJoints(q)) << "joint " << i + 1;
+    }
+  }
+}
+
+TEST(Move, ReportsPosesThatTheRobotCannotReach)
+{
+  useRobotWithoutArm(1);
+  EXPECT_TRUE(move(gripperDown(60, 175, 120, 0)));
+  EXPECT_FALSE(move(gripperDown(0, 600, 120, 0))) << "beyond the arm's reach";
+  // on the left the wrist would have to turn to 109 degrees; turned by 180, the gripper fits
+  EXPECT_FALSE(move(gripperDown(-60, 175, 120, 0)));
+  EXPECT_TRUE(move(gripperDown(-60, 175, 120, 180)));
 }

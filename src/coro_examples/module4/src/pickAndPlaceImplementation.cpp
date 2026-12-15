@@ -12,22 +12,31 @@
  *******************************************************************************************************************/
 
 #include <module4/pickAndPlace.h>
+#include <module4/lynxmotionUtilities.h>
 
 /*=======================================================*/
 /* Utility functions                                     */ 
 /*=======================================================*/
 
+/* ROS has to be shut down before exit(): otherwise the program crashes while it ends */
+
+static void shutdown_and_exit(int status) {
+   ros_node.reset();
+   rclcpp::shutdown();
+   exit(status);
+}
+
 void display_error_and_exit(const char *error_message) {
    printf("%s\n", error_message);
    printf("Hit any key to continue >>");
    getchar();
-   exit(0);
+   shutdown_and_exit(1);
 }
 
 void prompt_and_exit(int status) {
    printf("Press any key to continue and close terminal ... \n");
    getchar();
-   exit(status);
+   shutdown_and_exit(status);
 }
 
 void prompt_and_continue() {

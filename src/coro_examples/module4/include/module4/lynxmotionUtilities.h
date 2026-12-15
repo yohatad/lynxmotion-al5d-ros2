@@ -99,6 +99,10 @@ typedef char keyword[KEY_LENGTH];
 #define MAX_SERVOS 32
 #define MIN_PW 750  //lowest pulse width
 #define MAX_PW 2250 //highest pulsewidth
+#define SERVO_MIN_PW 500  // the servo controller (SSC-32U) moves a servo between these pulse widths only
+#define SERVO_MAX_PW 2500
+#define JOINT_TOLERANCE 2 // degrees: a joint that should turn this little past its limit turns to the limit;
+                          // a pose that needs more is out of reach
 
 // working envelope in mm
 
@@ -220,6 +224,10 @@ void fail(char *message);
 #define SIM_SHOULDER_OFFSET 11.94 // The shoulder axis is this far in front of the base axis ...
 #define SIM_GRIPPER_OFFSET 3.36   // ... and the axis of the gripper this far to the left of it
 
+/* Smallest and largest angle (degrees) of its joints 1 to 5 */
+
+#define SIM_JOINT_LIMITS {{-90, 90}, {0, 180}, {-165, 0}, {-90, 90}, {-90, 90}}
+
 #define GRIPPER_OPEN    30 // mm
 #define GRIPPER_CLOSED  15 // mm
 
@@ -227,6 +235,7 @@ void fail(char *message);
 bool computeJointAngles(double x, double y, double z, double pitch, double roll, double joint_angles[]);
 bool setJointAngles(double joint_angles[]);
 bool computeServoPositions(double joint_angles[], int servo_positions[]);
+bool limitToSimulatorJoints(double joint_angles[]);
 
 //int  gotoPose(float x, float y, float z, float pitch, float roll);
 
