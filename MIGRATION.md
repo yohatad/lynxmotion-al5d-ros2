@@ -2,7 +2,7 @@
 
 Source: the course install guide (Ubuntu 20.04, ROS Noetic, Gazebo Classic) with
 `lynxmotion_al5d_description` and `coro_examples` from the `cognitive-robotics-course` organisation.
-Target: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz sim 8), in Docker.
+Target: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic (gz sim 8), in Docker or installed natively (also under WSL 2).
 
 ## 1. Command and API mapping
 
@@ -63,6 +63,11 @@ i. `Media/bricks.png` is named in `cameraInvPerspectiveMonocularInput.txt` but m
    as a known gap in the module 5 test).
 j. Programs crashed on Ctrl-C or shutdown (globals destroyed after the ROS context); all mains now release ROS objects
    in order and treat an interrupt as a normal exit.
+k. **Module 4 moved for poses that the arm cannot reach**: `move()` ignored whether the inverse kinematics found a
+   solution and sent uninitialised joint angles. It now returns false and the programs stop with a message. The same
+   happens when a joint would have to turn more than 2 degrees past its range; up to 2 degrees, it stops at its limit.
+   The range is that of the model with `SIMULATOR TRUE`, and the pulse widths of the servo controller (500 to 2500 us)
+   on a real arm, where it has not been tested yet.
 
 ## 4. Simulated grasping
 
@@ -107,7 +112,8 @@ in three to four runs out of as many.
 
 ## 5. Not migrated
 
-* The Lisp `module11` (CRAM tutorials) was not ported line by line: it was rewritten for CoraPlex (section 7).
+* The Lisp `module11` does not run any more. Its successors are a new tutorial for CoraPlex (section 7) and a port to
+  PyCRAM, file by file (section 9).
 * The ROS 1 `rviz` configuration was kept and loads in RViz 2; the dashboard-style display was not redesigned.
 * `ros1_bridge` does not exist for Jazzy, so ROS 1 nodes cannot be mixed with this workspace.
 
@@ -139,8 +145,9 @@ Findings that shaped it:
   default, so the axis is now written out in `lynxmotion_al5d.xacro` (same behaviour).
 * `MoveJointsMotion` stops when a joint is within 0.01 (rad or m); the gripper travels only 0.032 m, so a 15 mm
   request stopped near 7 mm. The joint goals use a tolerance of 0.001 (0.0002 for the gripper).
-* The module 4 inverse kinematics does not check joint limits. For a gripper pointing down the wrist pitch
-  exceeds its 90 degree limit above a wrist height of about 200 mm; the Python version raises `UnreachablePose`.
+* The module 4 inverse kinematics did not check joint limits (it does now, see 3k). For a gripper pointing down the
+  wrist pitch exceeds its 90 degree limit above a wrist height of about 200 mm; the Python version raises
+  `UnreachablePose`.
 * A gripper pointing down is pitch -180 degrees in the C++ code, and the gripper roll is the negative of the
   brick orientation.
 * CoraPlex builds a whole plan before it runs the motions, so code inside a plan cannot observe intermediate
@@ -164,3 +171,36 @@ only; it does not move the Gazebo arm.)
 * Tests: 9 unit tests (`test_slider_mapping`) and `test_10_slider_changes_move_the_arm` in the simulation test. The
   slider window itself was not opened in any test. The simulation test failed once in a run under load and passed on
   two reruns of the same code; the cause of that failure was not found.
+
+## 9. CRAM tutorials with PyCRAM
+
+PyCRAM is the Python version of CRAM from before CoraPlex, with the concepts of the Lisp one: process modules, fluents,
+designators and a plan language. Two packages port the Lisp tutorials to it, with one Python module for each Lisp file:
+
+| ROS 1 (Lisp) | ROS 2 here |
+|---|---|
+| `cram_lynxmotion_al5d_tutorials` | `src/coro_examples/module11_pycram` (41 tests) |
+| `cram_beginner_tutorial` (turtlesim) | `src/cram_tutorials/cram_beginner_tutorial_pycram` (7 tests) |
+
+* PyCRAM is pinned to commit `6fc453c5` (2025-11-04), the last one with process modules. It has a Python environment of
+  its own, because CoraPlex needs other versions of the same packages.
+* `with simulated_robot:` acts in PyCRAM's world model (PyBullet), `with real_robot:` on turtlesim or the Gazebo arm. The
+  plans are the same. The choice was made by Prolog rules in Lisp.
+* The arm waits until the joint states match the command, where the Lisp version slept for three seconds.
+* The Lisp demo slid the gripper at a wrist height of 0.216 m, where Joint4 is slightly past its limit. It is 0.210 m here.
+* The world model has no physics: a closed gripper attaches what is between its fingers. `tests/test_gazebo.py` runs the
+  same plans with bricks in Gazebo. On the real arm they have not been run.
+
+## 10. MoveIt 2 for the PLTW arm (new, no ROS 1 counterpart)
+
+`al5d_pltw_moveit_config` plans the motions of the arm with MoveIt 2, on mock hardware (`demo.launch.py`) or in Gazebo
+(`gazebo.launch.py`). `brick_pick_and_place.py` does the brick task of module 4 with it and measures how far the brick
+slips in the gripper. `al5d_moveit_tools` holds its helper nodes. Simulation only: there is no driver for the real arm.
+
+* The arm has five joints and cannot reach every position with every orientation, so the inverse kinematics is for
+  positions only.
+* A joint that Gazebo holds exactly at its limit can get stuck there. `joint_limits_gz.yaml` keeps MoveIt a little inside
+  the limits, and `gz_leave_spawn_limits.py` moves the joints that start at one.
+* MoveIt 2 refuses to plan from a joint position that is outside its limit by any amount; MoveIt 1 corrected it.
+  `ClampStartStateBounds` does that again, up to 0.002 rad or m.
+* Gazebo has no mimic joints (section 2), and MoveIt sends only `Gripper`; `gz_finger_relay` moves the two fingers.
