@@ -148,3 +148,23 @@ def test_the_shuttle_brings_the_brick_back(simulator):
 
 def test_the_demo_runs_to_its_end(simulator):
     assert 'DemoAction' in simulator.run('demo')
+
+
+def test_commands_in_words_build_a_tower(simulator):
+    """``command --say ...``: the bricks are added, stacked and removed again in Gazebo."""
+    from lynxmotion_al5d_description.msg import Pose
+    poses = {}
+    for colour in ('red', 'green', 'blue'):
+        simulator.node.create_subscription(
+            Pose, f'{NS}/{colour}/pose',
+            lambda m, colour=colour: poses.__setitem__(colour, (m.position.x, m.position.y, m.position.z)), 10)
+    try:
+        output = simulator.run('command', '--say', 'setup', '--say', 'put red on blue',
+                               '--say', 'put green on top of red')
+        assert output.count('done:') == 2, output
+        for colour, level in (('blue', 0), ('red', 1), ('green', 2)):
+            x, y, z = poses[colour]
+            assert math.hypot(x - 0.060, y - 0.160) < 0.005, f'{colour} at {poses[colour]}'
+            assert abs(z - level * 0.0096) < 0.002, f'{colour} at height {z}'
+    finally:
+        simulator.run('command', '--say', 'clear')

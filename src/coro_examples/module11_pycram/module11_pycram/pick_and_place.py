@@ -6,6 +6,8 @@
     module11-pycram demo --real --pause 1      # Gazebo (or the real arm) does the motions
     module11-pycram shuttle --times 2
     module11-pycram first-reachable            # failure handling: next solution
+    module11-pycram command --real             # commands in words for Gazebo (see commands.py)
+    module11-pycram command --real --say "setup" --say "put red on blue"
 
 Positions are in millimetres and angles in degrees, as in module 4.
 """
@@ -46,7 +48,7 @@ def build_plan(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=['pick-and-place', 'demo', 'shuttle', 'first-reachable'])
+    parser.add_argument('command', choices=['pick-and-place', 'demo', 'shuttle', 'first-reachable', 'command'])
     parser.add_argument('--source', nargs=2, type=float, default=(-60, 175), metavar=('X', 'Y'))
     parser.add_argument('--destination', nargs=2, type=float, default=(60, 175), metavar=('X', 'Y'))
     parser.add_argument('--source-theta', type=float, default=90.0)
@@ -60,6 +62,9 @@ def main(argv=None):
                         help='seconds after each motion in the world model (default 0.2 with --gui or --rviz, else 0)')
     parser.add_argument('--real', action='store_true',
                         help='execute on Gazebo or the real arm (real_robot) instead of the world model')
+    parser.add_argument('--say', action='append', default=[], metavar='SENTENCE',
+                        help='command: carry out SENTENCE (repeat for several) instead of asking')
+    parser.add_argument('--tree', action='store_true', help='command: print the plan tree of every plan')
     args = parser.parse_args(argv)
 
     from pycram.process_module import real_robot, simulated_robot
@@ -78,6 +83,10 @@ def main(argv=None):
     delay = args.delay if args.delay is not None else (0.2 if args.gui or args.rviz else 0.0)
     ProcessModule.execution_delay = timedelta(seconds=delay)
     try:
+        if args.command == 'command':
+            from module11_pycram.commands import run
+            failures = run(world, real=args.real, sentences=args.say, tree=args.tree)
+            return 1 if failures else 0
         plan, bricks, next_solution = build_plan(args)
         for i, ((x, y), theta) in enumerate(bricks):
             spawn_brick(x / 1000.0, y / 1000.0, theta=math.radians(theta), name=f'brick{i}')
@@ -100,4 +109,4 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

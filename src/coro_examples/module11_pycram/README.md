@@ -51,6 +51,44 @@ The second command puts a brick in Gazebo where the plan picks it up (`-Y` is th
 without it the arm moves with an empty gripper. With `--gui`, PyBullet's window shows the world model,
 which follows the arm.
 
+## Commands in words
+
+`module11-pycram command` takes sentences such as *put red on blue* and turns each into designators
+(`TransportAction`, `FreeLocation`, `GoHomeAction`), checks them against where the bricks are and
+performs the plan. With `--real` the bricks and the arm are Gazebo's; without it, the world model's.
+
+```bash
+ros2 launch lynxmotion_al5d_description sim.launch.py      # in another terminal
+module11-pycram command --real                              # type commands at the al5d> prompt
+module11-pycram command --real --say "setup" --say "stack red green blue"   # or give them here
+```
+
+| Command | What happens |
+|---|---|
+| `setup`, `clear`, `list` | red, green and blue bricks in a row; all bricks removed; where they are |
+| `add red at -60 160 [turned 0]`, `remove red` | a brick added (named after its colour) or removed |
+| `move red to 60 175 [turned 45]` | carried to (60, 175) mm; onto the stack there, if one stands there |
+| `put red on blue` | on top of blue's stack, turned like blue |
+| `put red left of blue` | 45 mm beside blue: also `right of`, `behind`, `in front of`, `next to` |
+| `move red right 30`, `move red 3 cm closer` | moved by that much (40 mm without a number) |
+| `turn red 45` | turned where it is |
+| `put red on the table` | taken off a stack to a free place (`FreeLocation`) |
+| `stack red green blue [at 0 200]`, `stack all` | a tower on the first brick, or at (0, 200) |
+| `swap red and green`, `unstack [red]` | through a free place; every brick off its stack |
+| `home`, `help`, `quit` | |
+
+Positions are in millimetres, angles in degrees, directions seen from the arm (it looks along +y:
+*right* is +x, *behind* is further away). Words such as *the*, *brick*, *please* are ignored and
+*onto* or *on top of* mean *on*, so "Please put the blue brick on top of the red one." works too.
+A sentence that is none of these gets a hint, and a command that cannot be done as the bricks lie
+(out of reach, a brick in the way or on top) is refused before anything moves. Everything runs on
+this computer. `--tree` prints the plan tree after every plan.
+
+The bricks are found in Gazebo by their pose topics (`/lynxmotion_al5d/<name>/pose`), and a
+brick's colour is read from its name, so other bricks are named as they are (`move brick1 to 0 200`).
+`TransportAction` lifts the brick 6 cm above the table before it moves sideways, so the arm passes
+over the other bricks.
+
 ## Files
 
 | Lisp (`cram_lynxmotion_al5d_tutorials/src`) | Python (`module11_pycram/`) | Contents |
@@ -60,10 +98,11 @@ which follows the arm.
 | `joint-states.lisp`, `position-publisher.lisp` | `joint_states.py` | joint-state fluent, joint commands, wait until arrived |
 | `motion-designators.lisp` | `motion_designators.py` | `MovingMotion`, `GraspingMotion` |
 | `process-modules.lisp`, `selecting-process-modules.lisp` | `process_modules.py` | simulated and real process modules, `AL5DManager` |
-| `location-designators.lisp` | `location_designators.py` | `DemoLocation`: the 13 steps of the demo |
-| `action-designators.lisp`, `high-level-plans.lisp` | `action_designators.py` | approach, pick, place, pick and place, go home, demo |
+| `location-designators.lisp` | `location_designators.py` | `DemoLocation`: the 13 steps of the demo; `FreeLocation`: a free place on the table |
+| `action-designators.lisp`, `high-level-plans.lisp` | `action_designators.py` | approach, pick, place, pick and place, transport, go home, demo |
 | (plan language) | `plans.py` | sequences, next solution on failure, monitors, the plan tree |
 | | `pick_and_place.py` | the command-line program |
+| | `commands.py` | commands in words: sentences to designators, bricks in Gazebo or the world model |
 
 ## Walk-through
 
@@ -187,7 +226,7 @@ Lisp version slept three seconds.
 cd ~/cram/ros_ws/src/coro_examples/module11_pycram && python -m pytest
 ```
 
-41 tests in about a minute: kinematics, designators, actions and plans in a headless world model,
-the real process module against a fake arm on the ROS 2 topics, and `--real` with real bricks in a
-headless Gazebo (`tests/test_gazebo.py`; `-k "not gazebo"` leaves it out, then it takes seconds).
+97 tests in about two minutes: kinematics, designators, actions and plans in a headless world model,
+the sentences of `command` and their plans, the real process module against a fake arm on the ROS 2
+topics, and `--real` with real bricks in a headless Gazebo (`tests/test_gazebo.py`; `-k "not gazebo"` leaves it out, then it takes seconds).
 Without PyCRAM only the kinematics tests are collected.

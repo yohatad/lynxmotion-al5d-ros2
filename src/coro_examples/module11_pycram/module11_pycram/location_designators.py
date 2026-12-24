@@ -15,6 +15,7 @@ Lisp                                                     Python
 ``(reference designator)``                               ``designator.ground()``
 ``(loop for x = goal then (next-solution x) while x)``   ``for pose in designator:``
 ``(register-location-generator 5 robot-...-generator)``  (the class itself is the generator)
+``(a location (on table) (free t))``                     ``FreeLocation(occupied)``
 =======================================================  =====================================
 """
 
@@ -106,3 +107,50 @@ class DemoLocation(LocationDesignatorDescription):
             yield _down(ex, ey, SLIDE_Z - END_EFFECTOR_LENGTH)
         elif step == 11:
             yield _down(ex + SIDE_X, ey, SLIDE_Z - END_EFFECTOR_LENGTH)
+
+
+class FreeLocation(LocationDesignatorDescription):
+    """Places on the table where a brick fits: clear of the other bricks and within reach.
+
+    The solutions are brick poses (bottom at z = 0) on a 2 cm grid in front of the arm, the one
+    nearest to ``near`` first; the commands use it to put a brick down somewhere out of the way.
+
+    :param occupied: (x, y) in metres of the bricks already on the table
+    :param near: (x, y) in metres where a place is preferred
+    :param clearance: least distance (m) between the centre of the place and of every brick
+    :param theta: orientation of the brick about z (rad)
+    :param reachable: a function telling whether the arm can put a brick at a pose; every place
+        is taken when it is None
+    """
+
+    #: The part of the table that is searched (m): in front of the arm, where it can grasp
+    X_RANGE = (-0.12, 0.12)
+    Y_RANGE = (0.12, 0.24)
+    GRID = 0.02
+
+    def __init__(self, occupied, near=(0.0, 0.17), clearance=0.045, theta=math.pi / 2,
+                 reachable=None):
+        super().__init__()
+        self.occupied = [tuple(xy) for xy in occupied]
+        self.near = near
+        self.clearance = clearance
+        self.theta = theta
+        self.reachable = reachable
+
+    def ground(self):
+        """The first free place (``reference`` in Lisp); StopIteration when there is none."""
+        return next(iter(self))
+
+    def __iter__(self):
+        from pycram.datastructures.pose import PoseStamped
+        from pycram.tf_transformations import quaternion_from_euler
+
+        orientation = list(quaternion_from_euler(0.0, 0.0, self.theta))
+        places = [(x, y) for x in _range(*self.X_RANGE, self.GRID) for y in _range(*self.Y_RANGE, self.GRID)]
+        places.sort(key=lambda xy: math.hypot(xy[0] - self.near[0], xy[1] - self.near[1]))
+        for x, y in places:
+            if any(math.hypot(x - ox, y - oy) < self.clearance for ox, oy in self.occupied):
+                continue
+            pose = PoseStamped.from_list([x, y, 0.0], orientation)
+            if self.reachable is None or self.reachable(pose):
+                yield pose
