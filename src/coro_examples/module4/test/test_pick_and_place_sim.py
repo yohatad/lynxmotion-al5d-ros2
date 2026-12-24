@@ -152,7 +152,7 @@ class TestPickAndPlaceInSimulator(unittest.TestCase):
                                msg=f'brick did not arrive at the place position: {last}')
         self.assertAlmostEqual(last[2], PLACE[1] / 1000.0, delta=0.01,
                                msg=f'brick did not arrive at the place position: {last}')
-        self.assertLess(abs(last[3]), 0.005, f'brick is not on the floor: {last}')
+        self.assertLess(abs(last[3]), 0.005, f'brick is not on the table: {last}')
 
 
 @launch_testing.post_shutdown_test()

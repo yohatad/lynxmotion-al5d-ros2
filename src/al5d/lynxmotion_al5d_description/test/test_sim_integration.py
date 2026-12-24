@@ -185,10 +185,10 @@ class TestSimulation(unittest.TestCase):
         self.assertTrue(response.success, response.message)
         self.assertEqual(response.name, 'test_brick')
 
-        # the pose topic reports the brick, which falls onto the ground plane
+        # the pose topic reports the brick, which falls onto the table
         self.wait_for(lambda: self.brick_pose is not None, 20.0, 'no brick pose published')
         self.wait_for(lambda: abs(self.brick_pose.position.z) < 0.01, 20.0,
-                      f'brick did not fall to the floor: z={self.brick_pose.position.z}')
+                      f'brick did not fall onto the table: z={self.brick_pose.position.z}')
         self.assertAlmostEqual(self.brick_pose.position.x, 0.1, delta=0.02)
 
         # duplicate names are refused

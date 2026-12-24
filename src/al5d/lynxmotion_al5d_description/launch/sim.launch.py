@@ -39,6 +39,10 @@ def _gz_sim(context):
     args = [] if paused else ['-r']
     if headless or not gui:
         args += ['-s']
+    else:
+        # starting view of the table, grid on the floor
+        args += ['--gui-config', os.path.join(
+            get_package_share_directory('lynxmotion_al5d_description'), 'config', 'gui.config')]
     if headless:
         args += ['--headless-rendering']
     args += ['-v', '2', world]

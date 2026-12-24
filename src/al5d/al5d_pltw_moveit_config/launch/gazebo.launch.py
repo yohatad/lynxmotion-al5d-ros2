@@ -78,7 +78,8 @@ def launch_setup(context):
         'GZ_SIM_SYSTEM_PLUGIN_PATH': os.pathsep.join(filter(None, [
             os.environ.get('GZ_SIM_SYSTEM_PLUGIN_PATH', ''), os.environ.get('LD_LIBRARY_PATH', '')])),
     }
-    gz_args = ['-r'] + ([] if gz_gui else ['-s', '--headless-rendering'])
+    gz_args = ['-r'] + (['--gui-config', os.path.join(desc, 'config', 'gui.config')] if gz_gui
+                        else ['-s', '--headless-rendering'])
     gz_args += ['-v', '2', os.path.join(desc, 'worlds', f'{WORLD_NAME}.sdf'), '--force-version', '8']
     gazebo = ExecuteProcess(cmd=[shutil.which('gz'), 'sim', *gz_args], name='gazebo', output='screen',
                             additional_env=env, on_exit=Shutdown(reason='gz sim exited'))
@@ -168,7 +169,7 @@ def launch_setup(context):
     # Gripper and fingers spawn on a URDF limit, where gz sim can hold them: move them off it.
     leave_limits = Node(package='al5d_pltw_moveit_config', executable='gz_leave_spawn_limits.py', output='screen')
 
-    # Gazebo's ground plane is at z = 0 and the base reaches 2.4 mm below it (welded to the world).
+    # Gazebo's table top is at z = 0 and the base reaches 2.4 mm below it (welded to the world).
     table = Node(
         package='al5d_pltw_moveit_config', executable='add_table.py', output='both',
         condition=IfCondition(LaunchConfiguration('table')),
