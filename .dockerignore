@@ -13,3 +13,4 @@ src/assignments
 **/*.pyc
 .vscode
 MIGRATION.md
+.DS_Store
