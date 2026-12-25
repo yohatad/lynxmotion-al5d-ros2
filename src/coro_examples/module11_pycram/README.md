@@ -89,6 +89,72 @@ brick's colour is read from its name, so other bricks are named as they are (`mo
 `TransportAction` lifts the brick 6 cm above the table before it moves sideways, so the arm passes
 over the other bricks.
 
+### Seeing the bricks: `--see`
+
+```bash
+ros2 launch lynxmotion_al5d_description sim.launch.py camera_update_rate:=5.0   # in another terminal
+module11-pycram command --real --see
+```
+
+With `--see` the bricks come from the overhead camera (`/lynxmotion_al5d/external_vision/image_raw`,
+25 cm above the table, looking down) instead of Gazebo's pose topics. Before each command the arm
+parks out of the camera's view (`ParkAction`: the home position turned 80 degrees aside) and
+`perception.py` looks: the pixels in the hue and saturation range of red, green or blue form blobs
+(the wooden table stays outside these ranges), `cv2.minAreaRect` gives each blob's centre and the
+direction of its long side, and the camera's pinhole model turns the centre into a point on the
+table. Measured against Gazebo's poses (35 bricks at random places and angles, some on stacks), a
+brick is found 0.4 mm and 0.1 degrees off on average, 0.7 mm and 0.8 degrees at most.
+
+The camera sees only the top brick of a stack, so the program keeps a *belief state*, as CRAM does:
+the bricks it believes are on the table. A brick the arm has put somewhere is believed to be there,
+and every look corrects the belief: a brick seen elsewhere has moved, a brick that should be visible
+but is not seen is gone, an unknown one is added (`green2` if there is a green one already), and a
+brick whose support has gone falls onto what is left under it. What changed is printed, for example
+`(seen: red has moved to (-50, 220) mm)`.
+
+* The camera publishes once a second by default; at 5 Hz (`camera_update_rate:=5.0`) each look takes
+  about a second less.
+* The camera sees about 33 x 25 cm of the table around (0, 170) mm. A brick outside stays in the
+  belief where it was last seen.
+* Bricks are told apart by colour and place only. A stack built while the program was not running
+  looks like a single brick on the table: the size of a blob changes too little with its height.
+* A brick that does not lie flat (seen narrower than 40 % of its length) is refused.
+
+### When a transport goes wrong
+
+Every `TransportAction` checks what it did, and a failure is a `PlanFailure` that the command
+handles as CRAM's `with-failure-handling` and `retry` would: look again, then try again from where
+the brick is now.
+
+| Check | Failure (`action_designators.py`) | What the command does then |
+|---|---|---|
+| after the grasp: is there a brick between the fingers? | `GraspFailed` | looks again; if the brick has not moved it grasps 6 mm further along it, then 6 mm the other way |
+| over the destination: is it still held? | `BrickSlipped` | looks again and picks it up where it fell |
+| after the place: is the brick where it was put? | `BrickMisplaced` | looks again and carries it from where it is |
+| after the place: is the stack under it still there? | `TowerFell` | looks again and plans the whole command anew (once) |
+
+A transport is tried three times at most (`ATTEMPTS` in `commands.py`); then `GaveUp` ends the
+command with the reason of the last attempt. A brick grasped off its centre is put down with the same
+offset, the other way round when the wrist holds it turned by 180 degrees at the destination
+(`gripper_turn`), so that its centre still ends at the planned place.
+
+Whether the gripper holds a brick (`holding_brick` in `process_modules.py`): in Gazebo the gripper is
+closed to 15 mm, so a brick (15.8 mm) holds the two fingers 0.4 mm short of where they were sent;
+`holding_brick` compares the measured finger joints with the command. In the world model it asks
+whether a brick is attached to the gripper. The real AL5D does not report where its fingers are, so
+there the check always believes the brick is held.
+
+To see the recovery, move a brick while the arm is on its way to it (in a third terminal):
+
+```bash
+module11-pycram command --real --see --say setup --say "move red to 0 215"
+ros2 service call /lynxmotion_al5d/red/teleport_absolute lynxmotion_al5d_description/srv/TeleportAbsolute \
+  "{pose: {position: {x: -0.06, y: 0.215, z: 0.001}, orientation: {yaw: 1.5708}}}"
+```
+
+The grasp closes on nothing, the program prints `nothing in the gripper after the grasp at (-60,
+160) mm: looking again (attempt 2 of 3)`, sees red at (-60, 215) mm and takes it from there.
+
 ## Files
 
 | Lisp (`cram_lynxmotion_al5d_tutorials/src`) | Python (`module11_pycram/`) | Contents |
@@ -99,10 +165,11 @@ over the other bricks.
 | `motion-designators.lisp` | `motion_designators.py` | `MovingMotion`, `GraspingMotion` |
 | `process-modules.lisp`, `selecting-process-modules.lisp` | `process_modules.py` | simulated and real process modules, `AL5DManager` |
 | `location-designators.lisp` | `location_designators.py` | `DemoLocation`: the 13 steps of the demo; `FreeLocation`: a free place on the table |
-| `action-designators.lisp`, `high-level-plans.lisp` | `action_designators.py` | approach, pick, place, pick and place, transport, go home, demo |
+| `action-designators.lisp`, `high-level-plans.lisp` | `action_designators.py` | approach, pick, place, pick and place, transport, go home, park, demo; the failures of a transport |
 | (plan language) | `plans.py` | sequences, next solution on failure, monitors, the plan tree |
 | | `pick_and_place.py` | the command-line program |
-| | `commands.py` | commands in words: sentences to designators, bricks in Gazebo or the world model |
+| | `commands.py` | commands in words: sentences to designators, bricks in Gazebo or the world model, the belief state, retries |
+| | `perception.py` | the overhead camera: bricks found by colour, pixels to table points, the belief update |
 
 ## Walk-through
 
@@ -226,7 +293,12 @@ Lisp version slept three seconds.
 cd ~/cram/ros_ws/src/coro_examples/module11_pycram && python -m pytest
 ```
 
-97 tests in about two minutes: kinematics, designators, actions and plans in a headless world model,
-the sentences of `command` and their plans, the real process module against a fake arm on the ROS 2
-topics, and `--real` with real bricks in a headless Gazebo (`tests/test_gazebo.py`; `-k "not gazebo"` leaves it out, then it takes seconds).
+136 tests in about six minutes: kinematics, designators, actions and plans in a headless world model,
+the sentences of `command`, their plans and their recovery from failures, the camera model, brick
+detection on a saved camera image (`tests/data/`) and the belief state, the real process module against
+a fake arm on the ROS 2 topics, and `--real` with real bricks in a headless Gazebo
+(`tests/test_gazebo.py`: carrying, building a tower with and without `--see`, and a missed grasp, a
+slipped brick and a fallen tower made by teleporting bricks while the arm moves). `-k "not gazebo"`
+leaves Gazebo out, then it takes seconds. The Gazebo tests run in ROS domain 58 and a Gazebo
+partition of their own; `PYCRAM_TEST_DOMAIN=66` picks another domain.
 Without PyCRAM only the kinematics tests are collected.
