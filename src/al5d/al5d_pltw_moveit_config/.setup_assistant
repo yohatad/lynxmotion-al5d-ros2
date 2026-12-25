@@ -7,5 +7,5 @@ moveit_setup_assistant_config:
     relative_path: config/lynxmotion_al5d.srdf
   package_settings:
     author_name: yoha
-    author_email: yohatad123@gmail.com
+    author_email: yohatad000@gmail.com
     generated_timestamp: 1796688000

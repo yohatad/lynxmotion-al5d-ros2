@@ -7,7 +7,7 @@
     sampling without its GUI, gripper/joint sweeps and contact checks (collision_tool), the
     Gazebo finger relay (gz_finger_relay), and the planning request adapter
     al5d_moveit_tools/ClampStartStateBounds.</description>
-  <maintainer email="yohatad123@gmail.com">yoha</maintainer>
+  <maintainer email="yohatad000@gmail.com">yoha</maintainer>
   <license>BSD-3-Clause</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>moveit_core</depend>
