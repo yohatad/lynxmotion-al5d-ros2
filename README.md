@@ -2,7 +2,7 @@
 
 The course software (iRobot Create 2, Lynxmotion AL5D arm, example programs for modules 2 to 5),
 migrated from ROS 1 Noetic / Gazebo Classic to **ROS 2 Jazzy / Gazebo Harmonic** and packaged in
-one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
+one Docker image.
 
 | Package | Contents |
 |---|---|
@@ -94,7 +94,7 @@ Same through `docker compose run --rm test`.
 ## Known limitations
 
 * **Simulated grasping**: the arm reaches the brick, but the AL5D model's fingers do not reliably
-  pick it up (see MIGRATION.md, "Simulated grasping"). Pick-and-place tests assert that the program
+  pick it up. Pick-and-place tests assert that the program
   runs and moves the arm, not that the brick arrives.
 * Physical robot access from Docker on Windows is untested (see above).
 * `module11` is a rewrite, not a port: the Lisp CRAM it was written for is archived. It is now a Python tutorial on CoraPlex (see `src/coro_examples/module11/README.md`), in its own optional image (`docker compose --profile cram ...`), because CoraPlex adds several GB of dependencies.

@@ -5,3 +5,6 @@ log/
 __pycache__/
 *.pyc
 *~
+
+# internal notes, kept locally only
+MIGRATION.md
