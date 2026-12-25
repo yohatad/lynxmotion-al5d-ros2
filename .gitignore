@@ -11,3 +11,9 @@ MIGRATION.md
 
 # editor settings of one computer
 .vscode/
+
+# macOS folder files
+.DS_Store
+# written by the module 5 programs when they run
+src/coro_examples/module5/data/featureExtractionOutput.txt
+src/coro_examples/module5/data/camera_image.png
