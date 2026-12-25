@@ -2,7 +2,7 @@
 
 The course software (iRobot Create 2, Lynxmotion AL5D arm, example programs for modules 2 to 5),
 migrated from ROS 1 Noetic / Gazebo Classic to **ROS 2 Jazzy / Gazebo Harmonic** and packaged in
-one Docker image. See [MIGRATION.md](MIGRATION.md) for what changed and why.
+one Docker image.
 
 | Folder of `src` | Package | Contents |
 |---|---|---|
