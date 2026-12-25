@@ -7,7 +7,7 @@
     Lynxmotion AL5D robot arm: URDF/xacro description, Gazebo (gz sim) simulation,
     ros2_control configuration and a Lego-brick management service node. ROS 2 Jazzy port.
   </description>
-  <maintainer email="yohatad123@gmail.com">RPP maintainers</maintainer>
+  <maintainer email="yohatad000@gmail.com">RPP maintainers</maintainer>
   <license>BSD-3-Clause</license>
   <author email="vadjibi@andrew.cmu.edu">Vinny Adjibi</author>
 
