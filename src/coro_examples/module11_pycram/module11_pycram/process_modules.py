@@ -137,6 +137,43 @@ class AL5DNavigationReal(ProcessModule):
         return command
 
 
+#: How much further apart (m) the two fingers together stay than commanded when they hold a brick:
+#: they stop at its 15.8 mm instead of closing to 15 mm (0.75 mm measured in Gazebo)
+HOLDING_GAP = 0.0003
+
+
+def holding_brick(settle_time=1.5):
+    """Whether the gripper holds something (a check after a grasp, by feel).
+
+    In the world model: whether a brick is attached to the gripper. On Gazebo: whether the fingers
+    stopped short of the commanded opening, once they have come to rest. When the arm does not
+    report its fingers (a real AL5D on the SSC-32 has no feedback) it cannot tell and says yes.
+    """
+    import time
+    from pycram.datastructures.enums import ExecutionType
+    from pycram.process_module import ProcessModuleManager
+
+    if ProcessModuleManager.execution_type != ExecutionType.REAL:
+        return bool(World.robot.attachments)
+    arm = AL5DNavigationReal.arm
+    if arm is None or arm.last_command is None:
+        return False
+    expected = gripper_joint_values(arm.last_command[5])
+    previous, deadline = None, time.monotonic() + settle_time
+    while True:
+        measured = arm.positions(FINGER_JOINTS)
+        if any(value is None for value in measured):
+            return True
+        if previous is not None and max(abs(a - b) for a, b in zip(measured, previous)) < 2e-5:
+            break
+        if time.monotonic() > deadline:
+            break
+        previous = measured
+        time.sleep(0.1)
+    gap = sum(expected[name] - value for name, value in zip(FINGER_JOINTS, measured))
+    return gap > HOLDING_GAP
+
+
 class AL5DManager(DefaultManager):
     """The process modules of the AL5D; PyCRAM uses them because the name matches the robot.
 

@@ -8,6 +8,7 @@
     module11-pycram first-reachable            # failure handling: next solution
     module11-pycram command --real             # commands in words for Gazebo (see commands.py)
     module11-pycram command --real --say "setup" --say "put red on blue"
+    module11-pycram command --real --see       # the bricks seen by the overhead camera
 
 Positions are in millimetres and angles in degrees, as in module 4.
 """
@@ -65,6 +66,8 @@ def main(argv=None):
     parser.add_argument('--say', action='append', default=[], metavar='SENTENCE',
                         help='command: carry out SENTENCE (repeat for several) instead of asking')
     parser.add_argument('--tree', action='store_true', help='command: print the plan tree of every plan')
+    parser.add_argument('--see', action='store_true',
+                        help='command --real: find the bricks with the overhead camera instead of Gazebo')
     args = parser.parse_args(argv)
 
     from pycram.process_module import real_robot, simulated_robot
@@ -85,7 +88,9 @@ def main(argv=None):
     try:
         if args.command == 'command':
             from module11_pycram.commands import run
-            failures = run(world, real=args.real, sentences=args.say, tree=args.tree)
+            if args.see and not args.real:
+                parser.error('--see needs --real: the camera is in Gazebo')
+            failures = run(world, real=args.real, sentences=args.say, tree=args.tree, see=args.see)
             return 1 if failures else 0
         plan, bricks, next_solution = build_plan(args)
         for i, ((x, y), theta) in enumerate(bricks):

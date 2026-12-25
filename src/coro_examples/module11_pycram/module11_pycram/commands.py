@@ -2,6 +2,7 @@
 
     module11-pycram command --real                  # Gazebo: type commands at the prompt
     module11-pycram command --real --say "setup" --say "put red on blue"
+    module11-pycram command --real --see            # the bricks seen by the overhead camera
     module11-pycram command --gui                   # the world model only, in PyBullet's window
 
 Every sentence becomes designators, the way a CRAM plan describes a task, and the plan is
@@ -31,7 +32,17 @@ explanation and nothing moves. It all runs on this computer: no sentence is sent
 Before every command the bricks are looked up in the simulator: the pose Gazebo reports for each
 brick on ``/lynxmotion_al5d/<name>/pose``, or the objects of the world model. A brick's colour is
 taken from its name (``red``, ``green2``, ...), as the bricks added here are named; any other brick
-is called by its name (``move brick1 to 0 200``).
+is called by its name (``move brick1 to 0 200``). With ``--see`` the bricks are seen instead: the arm
+turns aside, the overhead camera looks, and a belief state keeps what the camera cannot see (the
+bricks under the top one of a stack); see :mod:`module11_pycram.perception`.
+
+Every transport is checked, the CRAM way: the gripper feels whether it holds the brick after the
+lift and over the destination (:class:`~module11_pycram.action_designators.GraspFailed`,
+:class:`~module11_pycram.action_designators.BrickSlipped`), and after the place the bricks are
+looked at again (``BrickMisplaced``). A failed transport is tried again from where the brick is
+now, up to :data:`ATTEMPTS` times, with the grasp moved along the brick if it missed the same brick
+twice; when the stack under the destination has gone (``TowerFell``) the command is planned anew
+once. The failures are in :mod:`module11_pycram.action_designators`.
 
 Positions are in millimetres (``cm`` after a number for centimetres), angles in degrees.
 Directions are seen from the arm, which stands at the origin and looks along +y: *right* is +x,
@@ -63,6 +74,10 @@ DEFAULT_THETA = 90.0
 SETUP = (('red', -60.0, 160.0, 90.0), ('green', 0.0, 160.0, 90.0), ('blue', 60.0, 160.0, 90.0))
 #: A brick ending further than this (m) from where the plan put it is reported
 LANDING_TOLERANCE = 0.008
+#: How often a transport is tried before the command gives up
+ATTEMPTS = 3
+#: Where along its long side (m) the brick is grasped in the first, second, third attempt
+GRASP_OFFSETS = (0.0, 0.006, -0.006)
 #: Prefix of the bricks' names in the world model (the tutorial's tests clear objects named brick*)
 WORLD_PREFIX = 'brick_'
 
@@ -282,6 +297,7 @@ class Brick:
     y: float
     z: float = 0.0
     theta: float = 0.0
+    flat: bool = True       # lies on its bottom (and can be grasped from above)
 
     @property
     def colour(self):
@@ -390,6 +406,13 @@ class WorldScene:
     def settle(self):
         pass
 
+    def observe(self):
+        """Look at the bricks again; returns what changed, in words (nothing: the world model knows)."""
+        return []
+
+    def believe(self, brick):
+        """The arm has put ``brick`` there (the world model moved it already)."""
+
 
 class SceneError(RuntimeError):
     """The simulator does not answer."""
@@ -440,12 +463,23 @@ class GazeboScene:
 
     def _on_pose(self, name, message):
         p, o = message.position, message.orientation
-        self._poses[name] = (time.monotonic(), Brick(name, p.x, p.y, p.z, o.yaw))
+        flat = abs(o.roll) < 0.35 and abs(o.pitch) < 0.35
+        self._poses[name] = (time.monotonic(), Brick(name, p.x, p.y, p.z, o.yaw, flat))
 
-    def bricks(self):
+    def truth(self):
+        """The bricks as Gazebo has them (its pose topics)."""
         self._discover()
         now = time.monotonic()
         return {name: brick for name, (stamp, brick) in self._poses.items() if now - stamp < self.STALE}
+
+    def bricks(self):
+        return self.truth()
+
+    def observe(self):
+        return []
+
+    def believe(self, brick):
+        pass
 
     def _call(self, client, request, timeout=15.0):
         if not client.wait_for_service(timeout_sec=timeout):
@@ -473,7 +507,7 @@ class GazeboScene:
         answer = self._call(self._spawn, request)
         if not answer.success:
             raise Refused(f'the simulator did not add the brick: {answer.message}')
-        self._wait(lambda: name in self.bricks(), f'adding {name}')
+        self._wait(lambda: name in self.truth(), f'adding {name}')
         self.settle()
 
     def remove(self, name):
@@ -482,7 +516,7 @@ class GazeboScene:
         if not answer.result:
             raise Refused(f'the simulator did not remove {name}: {answer.message}')
         self._poses.pop(name, None)
-        self._wait(lambda: name not in self.bricks(), f'removing {name}', timeout=4.0)
+        self._wait(lambda: name not in self.truth(), f'removing {name}', timeout=4.0)
 
     def perform(self, plan):
         from pycram.process_module import real_robot
@@ -494,6 +528,90 @@ class GazeboScene:
         """Wait for the bricks to come to rest and their new poses to arrive."""
         time.sleep(seconds)
         sync_world(self.world, self.bricks())
+
+
+class SeeingScene(GazeboScene):
+    """Gazebo, with the bricks *seen* by the overhead camera instead of read from Gazebo.
+
+    :meth:`observe` turns the arm aside (:class:`~module11_pycram.action_designators.ParkAction`),
+    takes a fresh image and corrects the belief state with it
+    (:func:`~module11_pycram.perception.update`); :meth:`believe` records what the arm did.
+    Adding and removing bricks is still the simulator's business, by Gazebo's names.
+    """
+
+    #: Images to wait for after the arm has stopped (the first may show it still moving)
+    FRESH_IMAGES = 2
+
+    def __init__(self, world, node=None):
+        from sensor_msgs.msg import Image
+        from module11_pycram.perception import CAMERA_TOPIC, CameraModel
+        super().__init__(world, node)
+        self.camera = CameraModel()
+        self.belief = {}
+        self._image, self._image_count = None, 0
+        self._image_subscription = self.node.create_subscription(Image, CAMERA_TOPIC, self._on_image, 2)
+
+    def _on_image(self, message):
+        self._image, self._image_count = message, self._image_count + 1
+
+    def wait_for_simulator(self, timeout=20.0):
+        super().wait_for_simulator(timeout)
+        self._wait(lambda: self._image is not None, 'an image from the overhead camera', timeout=timeout)
+
+    def _fresh_image(self, timeout=15.0):
+        import numpy as np
+        start = self._image_count
+        self._wait(lambda: self._image_count >= start + self.FRESH_IMAGES, 'a new camera image', timeout)
+        m = self._image
+        return np.frombuffer(m.data, np.uint8).reshape(m.height, m.width, -1)[:, :, :3]
+
+    def bricks(self):
+        return dict(self.belief)
+
+    def observe(self):
+        from pycram.process_module import real_robot
+        from module11_pycram.action_designators import ParkAction
+        from module11_pycram.perception import detect, update
+        sync_world(self.world, self.belief)
+        with real_robot:
+            ParkAction.description().perform()
+        seen = detect(self._fresh_image(), self.camera)
+        self.belief, notes = update(self.belief, seen, self.camera, Brick, colour_of)
+        sync_world(self.world, self.belief)
+        return notes
+
+    def believe(self, brick):
+        self.belief[brick.name] = brick
+
+    def _gazebo_name(self, brick):
+        """Gazebo's name of the brick the belief calls ``brick``: the nearest one in Gazebo."""
+        truth = self.truth()
+        if brick.name in truth and _distance(truth[brick.name], brick) < 0.03:
+            return brick.name
+        near = [b for b in truth.values() if _distance(b, brick) < 0.03]
+        return min(near, key=lambda b: _distance(b, brick) + abs(b.z - brick.z)).name if near else None
+
+    def add(self, name, colour, x, y, theta):
+        gazebo_name, n = name, 2
+        while gazebo_name in self.truth():
+            gazebo_name, n = f'{name}_{n}', n + 1
+        super().add(gazebo_name, colour, x, y, theta)
+        self.belief[name] = Brick(name, x, y, 0.0, theta)
+
+    def remove(self, name):
+        brick = self.belief.pop(name, None)
+        gazebo_name = self._gazebo_name(brick) if brick is not None else None
+        if gazebo_name is not None:
+            super().remove(gazebo_name)
+
+    def perform(self, plan):
+        from pycram.process_module import real_robot
+        sync_world(self.world, self.belief)
+        with real_robot:
+            plan.perform()
+
+    def settle(self, seconds=0.5):
+        time.sleep(seconds)
 
 
 def _yaw(q):
@@ -552,6 +670,7 @@ class Commander:
     def handle(self, text):
         """Carry out one sentence. :return: ``'ok'``, ``'failed'`` or ``'quit'``"""
         from pycram.failures import PlanFailure
+        from module11_pycram.action_designators import TowerFell
         if not text.strip():
             return 'ok'
         bricks = self.scene.bricks()
@@ -559,7 +678,17 @@ class Commander:
             command = parse(text, names=set(bricks))
             if command.kind == 'quit':
                 return 'quit'
-            getattr(self, f'_do_{command.kind}')(command, bricks)
+            if command.kind != 'help':
+                self._observe()
+            for attempt in (1, 2):
+                try:
+                    getattr(self, f'_do_{command.kind}')(command, self.scene.bricks())
+                    break
+                except TowerFell as fell:         # the plan was made for bricks that have moved
+                    if attempt == 2:
+                        raise
+                    self.say(f'  {fell}: looking again and planning anew')
+                    self._observe()
             return 'ok'
         except (NotUnderstood, Refused, SceneError) as reason:
             self.say(f'  {reason}')
@@ -568,6 +697,10 @@ class Commander:
         except RuntimeError as error:            # no arm (ArmNotFound) and the like
             self.say(f'  {error}')
         return 'failed'
+
+    def _observe(self):
+        for note in self.scene.observe():
+            self.say(f'  (seen: {note})')
 
     # -- looking things up -------------------------------------------------------------------
 
@@ -587,6 +720,8 @@ class Commander:
 
     @staticmethod
     def _uncovered(brick, bricks):
+        if not brick.flat:
+            raise Refused(f'{brick.name} does not lie flat: the gripper cannot take it from above.')
         on_top = above_of(brick, bricks)
         if on_top:
             names = ' and '.join(b.name for b in on_top)
@@ -642,18 +777,13 @@ class Commander:
                                   'of the arm\'s reach.')
 
     def _perform(self, moves, bricks):
-        """Build the plan of ``moves``, perform it and report where the bricks ended up."""
-        from pycram.language import SequentialPlan
-        from module11_pycram import plans
-        from module11_pycram.action_designators import TransportAction
-
+        """Perform the transports of ``moves`` one by one, each checked (:meth:`_transport`), and
+        report where the bricks ended up."""
         moves = [m for m in moves if not self._same_place(m.brick, m.to)]
         if not moves:
             self.say('  Nothing to do: the bricks are there already.')
             return
         self._check(moves)
-        designators = [TransportAction.description(m.brick.pose(), m.to.pose()) for m in moves]
-        plan = designators[0] if len(designators) == 1 else SequentialPlan(*designators)
         expected = dict(bricks)
         for m in moves:
             expected[m.to.name] = m.to
@@ -662,12 +792,8 @@ class Commander:
             self.say(f'  plan: TransportAction {m.brick.name}: {place_of(m.brick, state)} '
                      f'-> {place_of(m.to, {**state, m.to.name: m.to})}')
             state[m.to.name] = m.to
-        try:
-            self.scene.perform(plan)
-        finally:
-            self.scene.settle()
-            if self.tree:
-                plans.print_plan(plan)
+        for move in moves:
+            self._transport(move)
         now = self.scene.bricks()
         for name in dict.fromkeys(m.to.name for m in moves):
             if name not in now:
@@ -679,6 +805,69 @@ class Commander:
                     or abs(now[name].z - target.z) > BRICK_HEIGHT / 2):
                 self.say(f'  note: {name} was meant to end at ({_mm(target.x)}, '
                          f'{_mm(target.y)}, {target.z * 1000:.1f}) mm; it may have slipped.')
+
+    def _transport(self, move):
+        """Carry ``move.brick`` to ``move.to`` and check that it got there; on a failure look
+        again and try again from where the brick is now (CRAM's ``with-failure-handling`` and
+        ``retry``), up to :data:`ATTEMPTS` times.
+
+        :raises TowerFell: the stack under ``move.to`` has gone (the caller plans anew)
+        :raises GaveUp: every attempt failed
+        """
+        from module11_pycram import plans
+        from module11_pycram.action_designators import (BrickMisplaced, BrickSlipped, GaveUp,
+                                                         GraspFailed, TransportAction)
+
+        brick, to, offset = move.brick, move.to, 0
+        for attempt in range(1, ATTEMPTS + 1):
+            grasp, put = _held_at(brick, to, GRASP_OFFSETS[offset])
+            plan = TransportAction.description(grasp.pose(), put.pose())
+            try:
+                try:
+                    self.scene.perform(plan)
+                finally:
+                    if self.tree:
+                        plans.print_plan(plan)
+                self.scene.believe(to)
+                self.scene.settle()
+                self._observe()
+                self._check_landing(to)
+                return
+            except (GraspFailed, BrickSlipped, BrickMisplaced) as failure:
+                reason, missed = failure, isinstance(failure, GraspFailed)
+            if attempt == ATTEMPTS:
+                raise GaveUp(f'gave up on {to.name} after {ATTEMPTS} attempts; the last: {reason}')
+            self.say(f'  {reason}: looking again (attempt {attempt + 1} of {ATTEMPTS})')
+            self.scene.settle()
+            self._observe()
+            now = self.scene.bricks()
+            if to.name not in now:
+                raise GaveUp(f'{to.name} is nowhere to be seen any more')
+            found = now[to.name]
+            if self._landed(found, to):
+                return
+            self._uncovered(found, now)
+            if not self._reachable(found.pose()):
+                raise Refused(f'{to.name} is now at ({_mm(found.x)}, {_mm(found.y)}) mm, out of reach.')
+            # the same brick in the same place: grasp it elsewhere along its length this time
+            offset = offset + 1 if missed and _distance(found, brick) < 0.003 else 0
+            brick = found
+
+    def _check_landing(self, to):
+        """After a place: is the brick where it was put, and the stack it was put on still there?"""
+        from module11_pycram.action_designators import BrickMisplaced, TowerFell
+        now = self.scene.bricks()
+        if to.z > BRICK_HEIGHT / 2 and abs(stack_top(to.x, to.y, now, without={to.name}) - to.z) > BRICK_HEIGHT / 2:
+            raise TowerFell(f'the stack under {to.name} is not there any more')
+        landed = now.get(to.name)
+        if landed is not None and self._landed(landed, to):
+            return
+        where = f'it is at {place_of(landed, now)}' if landed is not None else 'it is gone'
+        raise BrickMisplaced(f'{to.name} did not land where it was put; {where}')
+
+    @staticmethod
+    def _landed(brick, to):
+        return _distance(brick, to) < LANDING_TOLERANCE and abs(brick.z - to.z) < BRICK_HEIGHT / 2
 
     @staticmethod
     def _same_place(a, b):
@@ -865,12 +1054,32 @@ class Commander:
         self._perform(moves, bricks)
 
 
-def run(world, real=False, sentences=(), tree=False, say=print, ask=input):
+def _along(brick, offset):
+    """``brick`` with its centre moved by ``offset`` metres along its long side: a grasp point."""
+    if not offset:
+        return brick
+    return replace(brick, x=brick.x + offset * math.cos(brick.theta),
+                   y=brick.y + offset * math.sin(brick.theta))
+
+
+def _held_at(brick, to, offset):
+    """Where to grasp ``brick`` ``offset`` m along its long side, and where to put the gripper down
+    so that the brick's centre ends at ``to``: the same offset, the other way round when the
+    gripper holds the brick turned by 180 degrees at one end (see ``gripper_turn``)."""
+    if not offset:
+        return brick, to
+    from module11_pycram.action_designators import gripper_turn
+    flipped = abs(gripper_turn(brick.pose()) - gripper_turn(to.pose())) > math.pi / 2
+    return _along(brick, offset), _along(to, -offset if flipped else offset)
+
+
+def run(world, real=False, sentences=(), tree=False, say=print, ask=input, see=False):
     """The ``command`` program: perform ``sentences``, or ask for commands until *quit*.
 
+    :param see: the bricks are seen by the overhead camera (with ``real``)
     :return: the number of commands that failed
     """
-    scene = GazeboScene(world) if real else WorldScene(world)
+    scene = (SeeingScene(world) if see else GazeboScene(world)) if real else WorldScene(world)
     if real:
         say('Looking for the simulator ...')
         try:

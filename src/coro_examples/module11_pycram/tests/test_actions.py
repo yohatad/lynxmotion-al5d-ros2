@@ -70,3 +70,23 @@ def test_demo_shows_the_gripper_and_leaves_the_brick(world):
     assert brick not in robot.attachments
     assert _xy(brick) == pytest.approx((0.0, 0.187))
     assert [robot.get_joint_position(name) for name in ARM_JOINTS] == pytest.approx(HOME[:5])
+
+
+def test_the_parked_arm_is_home_turned_aside():
+    """``ParkAction`` takes the arm out of the overhead camera's view."""
+    from module11_pycram.action_designators import PARK_BASE, park_pose
+    from module11_pycram.robot_control import compute_joint_angles
+    assert compute_joint_angles(park_pose()) == pytest.approx((PARK_BASE, HOME[1], HOME[2], 0.0, 0.0), abs=1e-3)
+
+
+def test_the_world_model_knows_when_the_gripper_holds_a_brick(world):
+    """``holding_brick``: in the world model, whether a brick is attached to the gripper."""
+    from module11_pycram.process_modules import holding_brick
+    _, robot = world
+    assert not holding_brick()
+    brick = spawn_brick(-0.06, 0.175, theta=math.radians(90))
+    with simulated_robot:
+        PickAction.description(brick_pose(-0.06, 0.175, theta=math.radians(90))).perform()
+    assert holding_brick()
+    robot.detach_all()
+    assert not holding_brick()

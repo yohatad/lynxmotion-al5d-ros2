@@ -14,6 +14,7 @@ Lisp                                                           Python
 ``(an action (type placing) (to ?pose))``                      ``PlaceAction.description(pose)``
 ``(an action (type picking-and-placing) (from ?a) (to ?b))``   ``PickAndPlaceAction.description(a, b)``
 ``(an action (type transporting) (from ?a) (to ?b))``          ``TransportAction.description(a, b)``
+``(an action (type parking))``                                 ``ParkAction.description()``
 ``(an action (type demoing))``                                 ``DemoAction.description()``
 ``(go-home)``                                                  ``GoHomeAction.description()``
 ``(defun pick (?destination) ...)``                            ``PickAction.plan()``
@@ -30,6 +31,7 @@ from dataclasses import dataclass
 from typing_extensions import Iterable, Type, Union
 
 from pycram.datastructures.partial_designator import PartialDesignator
+from pycram.failures import PlanFailure
 from pycram.datastructures.pose import PoseStamped
 from pycram.has_parameters import has_parameters
 from pycram.plan import with_plan
@@ -49,6 +51,8 @@ APPROACH_DISTANCE = 0.020
 #: Height above the table at which the gripper holds a brick (m): its fingertips are then 2.5 mm
 #: above the table
 GRASP_Z = 0.001
+#: Joint1 of the parked arm (rad): turned to the side, so that the overhead camera sees the table
+PARK_BASE = math.radians(80)
 #: Height above the table of the fingertips while a brick is carried to another place (m): above a
 #: stack of five bricks, so the arm passes over the bricks between the two places
 TRANSIT_HEIGHT = 0.060
@@ -86,6 +90,47 @@ def transport_poses(source, destination):
         goal = grasp_pose(pose)
         poses += [transit_pose(pose), above(goal, APPROACH_DISTANCE), goal]
     return poses
+
+
+class GraspFailed(PlanFailure):
+    """The gripper closed on nothing: the brick was not where the plan thought."""
+
+
+class BrickSlipped(PlanFailure):
+    """The brick was in the gripper after the lift, but not any more over the destination."""
+
+
+class BrickMisplaced(PlanFailure):
+    """After a place the brick is not where the plan put it (it slid, bounced or fell off)."""
+
+
+class TowerFell(PlanFailure):
+    """The stack a brick was put on is not there any more: the plan must be made anew."""
+
+
+class GaveUp(PlanFailure):
+    """A transport failed every time it was tried."""
+
+
+def gripper_turn(pose):
+    """0 or pi (rad): how the gripper that holds the brick at ``pose`` (a :func:`brick_pose`) is
+    turned from the brick's yaw. The wrist turns only 90 degrees each way, so for some yaws and
+    places the gripper holds the brick the other way round; a brick held off its centre then has
+    to be put down with the offset the other way too."""
+    from module11_pycram.robot_control import compute_joint_angles
+    joints = compute_joint_angles(grasp_pose(pose))
+    _, yaw = pitch_and_yaw(pose)
+    heading = joints[4] - joints[0] + math.pi / 2       # the gripper's yaw on the table
+    return abs(math.remainder(heading - yaw, 2 * math.pi))
+
+
+def park_pose():
+    """Wrist pose of the parked arm: the home position turned by :data:`PARK_BASE`, out of the
+    overhead camera's view (it looks at the table from 25 cm up, the arm is then 22 cm up at the
+    side)."""
+    from module11_pycram.kinematics import forward_kinematics
+    x, y, z = (value / 1000.0 for value in forward_kinematics((PARK_BASE, HOME[1], HOME[2])))
+    return wrist_pose(x, y, z, math.pi / 2, math.pi / 2)
 
 
 class _Action(ActionDescription):
@@ -188,16 +233,24 @@ class TransportAction(_Action):
     :func:`transit_pose`, lifts it back up there, moves over the destination at that height and
     goes down to place it. :class:`PickAndPlaceAction` moves from one brick to the other 2 cm
     above them and can sweep through a stack standing in between.
+
+    It checks by feel that it holds the brick (:func:`~module11_pycram.process_modules.holding_brick`):
+    after the lift (else :class:`GraspFailed`) and over the destination (else :class:`BrickSlipped`).
     """
 
     source: PoseStamped
     destination: PoseStamped
 
     def plan(self):
+        from module11_pycram.process_modules import holding_brick
         MovingMotion(transit_pose(self.source)).perform()
         PickAction.description(self.source).perform()
+        if not holding_brick():
+            raise GraspFailed(f'nothing in the gripper after the grasp at {_where(self.source)}')
         MovingMotion(transit_pose(self.source)).perform()
         MovingMotion(transit_pose(self.destination)).perform()
+        if not holding_brick():
+            raise BrickSlipped('the brick slipped out of the gripper on the way')
         PlaceAction.description(self.destination).perform()
         MovingMotion(transit_pose(self.destination)).perform()
 
@@ -207,6 +260,25 @@ class TransportAction(_Action):
                     destination: Union[Iterable[PoseStamped], PoseStamped]
                     ) -> PartialDesignator[Type['TransportAction']]:
         return PartialDesignator(TransportAction, source=source, destination=destination)
+
+
+@has_parameters
+@dataclass
+class ParkAction(_Action):
+    """Turn the arm to the side, out of the overhead camera's view, to look at the table."""
+
+    def plan(self):
+        MovingMotion(park_pose()).perform()
+
+    @classmethod
+    @with_plan
+    def description(cls) -> PartialDesignator[Type['ParkAction']]:
+        return PartialDesignator(ParkAction)
+
+
+def _where(pose):
+    p = pose.position
+    return f'({p.x * 1000:.0f}, {p.y * 1000:.0f}) mm'
 
 
 @has_parameters
