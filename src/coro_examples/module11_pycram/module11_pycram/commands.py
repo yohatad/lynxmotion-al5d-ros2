@@ -420,8 +420,8 @@ class GazeboScene:
 
     def wait_for_simulator(self, timeout=20.0):
         if not self._spawn.wait_for_service(timeout_sec=timeout):
-            raise SceneError('no simulator: start it first with '
-                             '"ros2 launch lynxmotion_al5d_description sim.launch.py"')
+            raise SceneError('No simulator answers. Start it first, in another terminal and in the same '
+                             'ROS domain:\n  ros2 launch lynxmotion_al5d_description sim.launch.py')
         deadline = time.monotonic() + 2.0       # let the poses of the bricks there come in
         while time.monotonic() < deadline:
             self._discover()
@@ -872,7 +872,12 @@ def run(world, real=False, sentences=(), tree=False, say=print, ask=input):
     """
     scene = GazeboScene(world) if real else WorldScene(world)
     if real:
-        scene.wait_for_simulator()
+        say('Looking for the simulator ...')
+        try:
+            scene.wait_for_simulator()
+        except SceneError as error:
+            say(str(error))
+            return 1
     commander = Commander(scene, say=say, tree=tree)
     failures = 0
     if sentences:
