@@ -9,6 +9,14 @@ language and the API are not.
 
 Version used: CRAM 26.11.0, commit `c33fca0` (pinned in `docker/Dockerfile.cram`).
 
+<p align="center">
+  <img src="media/coraplex.gif" width="800"
+       alt="The pick and place in CoraPlex's world in RViz, with the Gazebo arm doing the same next to it">
+  <br>
+  <em><code>module11-pick-and-place --simulator --rviz</code>: each step runs first in CoraPlex's
+  world (left, in RViz), then the Gazebo arm follows it (right)</em>
+</p>
+
 ## What you learn
 
 1. **Designators**: describe *what* the robot should do (`PickAction(x, y, z)`), and let the

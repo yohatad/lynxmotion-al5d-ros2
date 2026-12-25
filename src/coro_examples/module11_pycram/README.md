@@ -8,6 +8,14 @@ plans, failure handling and fluents.
 Version used: PyCRAM commit `6fc453c5` (2025-11-04), in `~/cram/ros_ws/src/third_party/pycram`, with its
 Python packages in `~/cram/pycram_venv`.
 
+<p align="center">
+  <img src="media/pycram.gif" width="640"
+       alt="PyCRAM's world model in PyBullet's window: the arm stacks green and blue on red, then puts blue back on the table">
+  <br>
+  <em>The world model in PyBullet's window: <code>module11-pycram command --gui --say setup
+  --say "stack red green blue" --say "put blue on the table"</code></em>
+</p>
+
 ## Setting up the shell
 
 ```bash
