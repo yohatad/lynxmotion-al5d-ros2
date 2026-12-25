@@ -11,3 +11,5 @@ src/assignments
 **/pr2_pick_place_pycram
 **/__pycache__
 **/*.pyc
+.vscode
+MIGRATION.md
