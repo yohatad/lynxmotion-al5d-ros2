@@ -52,8 +52,9 @@ COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/mod
 COPY --chown=rpp:rpp src/al5d/al5d_moveit_tools/package.xml src/al5d/al5d_moveit_tools/package.xml
 COPY --chown=rpp:rpp src/al5d/al5d_pltw_moveit_config/package.xml src/al5d/al5d_pltw_moveit_config/package.xml
 
+# rosdep update downloads from raw.githubusercontent.com, which now and then answers 503: try again
 RUN sudo apt-get update \
-    && rosdep update \
+    && (rosdep update || (sleep 30 && rosdep update) || (sleep 90 && rosdep update)) \
     && rosdep install --from-paths src --ignore-src -r -y --skip-keys libcreate \
     && sudo rm -rf /var/lib/apt/lists/*
 
