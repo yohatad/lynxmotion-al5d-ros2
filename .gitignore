@@ -8,3 +8,6 @@ __pycache__/
 
 # internal notes, kept locally only
 MIGRATION.md
+
+# editor settings of one computer
+.vscode/
