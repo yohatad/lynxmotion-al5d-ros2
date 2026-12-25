@@ -137,7 +137,7 @@ scripts/run_clean.sh 'ros2 launch al5d_pltw_moveit_config view_model.launch.py' 
 
 ## CRAM: task-level robot programming
 
-CRAM (Cognitive Robot Abstract Machine) is a framework for programming robots in terms of tasks
+[CRAM](https://ai.uni-bremen.de/research/cram) (Cognitive Robot Abstract Machine) is a framework for programming robots in terms of tasks
 instead of joint angles, developed in Michael Beetz's group at the Institute for Artificial
 Intelligence, University of Bremen. A CRAM plan says *what* to do with designators: symbolic
 descriptions such as "an action: pick up the red brick" or "a location: a free place on the
@@ -147,14 +147,18 @@ same plan can run in a world model, in Gazebo or on the real arm. Plans also dea
 when a grasp misses or a place is out of reach, the plan can try another solution of its
 designator instead of stopping.
 
-The original CRAM was written in Common Lisp for ROS 1 and is archived. This workspace uses its
-Python successors:
+The [original CRAM](https://github.com/cram2/cram) was written in Common Lisp for ROS 1 and is archived. This
+workspace uses its Python successors:
 
 | Package | Framework | What it covers |
 |---|---|---|
-| `module11_pycram` | PyCRAM | the Lisp AL5D tutorial, file by file; commands in words for the arm in Gazebo |
-| `cram_beginner_tutorial_pycram` | PyCRAM | the CRAM beginner tutorial with turtlesim |
-| `module11` | CoraPlex | the same AL5D ideas on CRAM's newest framework |
+| `module11_pycram` | [PyCRAM](https://github.com/cram2/pycram) | the Lisp AL5D tutorial, file by file; commands in words for the arm in Gazebo |
+| `cram_beginner_tutorial_pycram` | [PyCRAM](https://github.com/cram2/pycram) | the CRAM beginner tutorial with turtlesim |
+| `module11` | [CoraPlex](https://github.com/cram2/cognitive_robot_abstract_machine) | the same AL5D ideas on CRAM's newest framework |
+
+More on CRAM: the [project page](https://ai.uni-bremen.de/research/cram) of the Institute for
+Artificial Intelligence, University of Bremen, and the
+[documentation](https://cram2.github.io/cognitive_robot_abstract_machine/) of its current version.
 
 <p align="center">
   <img src="docs/media/pycram_world.png" width="480"
