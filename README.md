@@ -179,6 +179,14 @@ module11-pycram command --real                              # second terminal: t
 module11-pycram command --real --say "setup" --say "stack red green blue"   # or give them here
 ```
 
+With `--see` the bricks are found by the overhead camera instead of Gazebo's pose topics (start
+the simulator with `camera_update_rate:=5.0` for quicker looks). When a grasp misses, a brick
+slips or a tower falls, the program looks again and tries again, as a CRAM plan should.
+
+```bash
+module11-pycram command --real --see --say setup --say "stack red green blue"
+```
+
 The commands it understands are listed in
 [module11_pycram/README.md](src/coro_examples/module11_pycram/README.md#commands-in-words).
 
