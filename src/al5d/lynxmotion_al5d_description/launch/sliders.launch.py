@@ -4,6 +4,7 @@
 # The slider window publishes joint states on /arm_sliders/joint_states; slider_command turns a
 # change of any slider into a command on /lynxmotion_al5d/joints_positions/commands.
 
+import math
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -28,9 +29,14 @@ def generate_launch_description():
         parameters=[{'robot_description': robot_description}],
         remappings=[('/tf', '/arm_sliders/tf'), ('/tf_static', '/arm_sliders/tf_static')])
 
+    # The sliders start in the home pose (the starting pose of the simulated arm, and module 4's
+    # home): the first slider change sends all six values, and from the window's default zeros the
+    # arm would swing out flat. The gripper starts 30 mm open, module 4's fully open.
     sliders = Node(
         package='joint_state_publisher_gui', executable='joint_state_publisher_gui',
         name='arm_sliders', output='screen',
+        parameters=[{'zeros': {'Joint1': 0.0, 'Joint2': math.pi / 2, 'Joint3': -math.pi / 2,
+                               'Joint4': 0.0, 'Joint5': 0.0, 'Gripper': 0.030}}],
         remappings=[('joint_states', '/arm_sliders/joint_states'),
                     ('robot_description', '/arm_sliders/robot_description')])
 
