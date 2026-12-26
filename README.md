@@ -56,6 +56,7 @@ robot (a unicycle model on `cmd_vel` and `odom`), without pictures.
 | `al5d/` | `lynxmotion_al5d_description` | AL5D model (xacro), Gazebo world, `ros2_control` setup, Lego-brick services, launch files |
 |  | `al5d_pltw_moveit_config` | MoveIt 2 for the PLTW version of the AL5D: demo, Gazebo launch, brick pick-and-place |
 |  | `al5d_moveit_tools` | helper nodes of `al5d_pltw_moveit_config` |
+|  | `al5d_ssc32_bridge` | drives the real arm from the arm command topic through its SSC-32U servo controller; the slider window for the real arm |
 | `coro_examples/` | `coro_common` | small header-only helpers shared by the examples (`packagePath`, `dataDirectory`, `callService`, `spinOnce`) |
 |  | `module2` | publisher, subscriber and service examples for `turtlesim` |
 |  | `module3` | go-to-position (turtlesim) and go-to-pose (iRobot Create 2) |
@@ -251,6 +252,19 @@ docker compose --profile cram run --rm cram tutorial --simulator   # the same in
   module 3 `goToPoseCreate` uses exactly these). The user `rpp` is in the `dialout` group. Without
   a robot attached, the driver starts and keeps retrying `/dev/ttyUSB0`.
 * AL5D: `echo "#0P1610S250" > /dev/ttyUSB0` moves joint 0 (an SSC-32 servo command).
+* AL5D with the slider window, natively in WSL (attach the board first:
+  `usbipd attach --wsl --busid <id>` in a Windows PowerShell):
+
+  ```bash
+  ros2 launch al5d_ssc32_bridge real_sliders.launch.py   # config:=robot_3_config.txt port:=/dev/ttyUSB0 speed:=0
+  ```
+
+  The bridge turns every command on `/lynxmotion_al5d/joints_positions/commands` into servo
+  pulses with module 4's robot configuration (`config`, robot 3 by default), at the configuration's
+  `SPEED` unless `speed` says otherwise, and publishes the positions the board reports on
+  `/al5d_real/joint_states`. Module 4 programs and the bridge must not use the port at the same
+  time. After the board is powered up, the first command for each servo moves it at full speed.
+  See [`al5d_ssc32_bridge`](src/al5d/al5d_ssc32_bridge/README.md) for the parameters.
 * Linux hosts: pass the devices with `--device /dev/ttyUSB0` / `--device /dev/video0`.
 * Windows hosts: Docker Desktop cannot see USB devices. Use `usbipd-win`
   (`usbipd bind --busid <id>`, `usbipd attach --wsl --busid <id>`) and a WSL2 kernel that has the
