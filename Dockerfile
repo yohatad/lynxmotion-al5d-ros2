@@ -51,6 +51,7 @@ COPY --chown=rpp:rpp src/coro_examples/module4/package.xml src/coro_examples/mod
 COPY --chown=rpp:rpp src/coro_examples/module5/package.xml src/coro_examples/module5/package.xml
 COPY --chown=rpp:rpp src/al5d/al5d_moveit_tools/package.xml src/al5d/al5d_moveit_tools/package.xml
 COPY --chown=rpp:rpp src/al5d/al5d_pltw_moveit_config/package.xml src/al5d/al5d_pltw_moveit_config/package.xml
+COPY --chown=rpp:rpp src/al5d/al5d_ssc32_bridge/package.xml src/al5d/al5d_ssc32_bridge/package.xml
 
 # rosdep update downloads from raw.githubusercontent.com, which now and then answers 503: try again
 RUN sudo apt-get update \
